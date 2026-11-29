@@ -968,6 +968,17 @@ class Test_Image_Prioritizer_Helper extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that the deprecated image_prioritizer_get_video_lazy_load_script() is a no-op.
+	 *
+	 * @expectedDeprecated image_prioritizer_get_video_lazy_load_script
+	 * @covers ::image_prioritizer_get_video_lazy_load_script
+	 */
+	public function test_image_prioritizer_get_video_lazy_load_script_is_deprecated(): void {
+		// @phpstan-ignore function.deprecated (Intentionally exercising the deprecated shim.)
+		$this->assertSame( '', image_prioritizer_get_video_lazy_load_script() );
+	}
+
+	/**
 	 * Test image_prioritizer_get_lazy_load_bg_image_script.
 	 *
 	 * @covers ::image_prioritizer_get_lazy_load_bg_image_script

@@ -389,6 +389,20 @@ function image_prioritizer_get_asset_path( string $src_path, ?string $min_path =
 }
 
 /**
+ * Gets the script to lazy-load videos.
+ *
+ * @since 0.2.0
+ * @deprecated n.e.x.t Videos are lazy-loaded natively with `loading=lazy`, so there is no script.
+ * @access private
+ *
+ * @return string Empty string.
+ */
+function image_prioritizer_get_video_lazy_load_script(): string {
+	_deprecated_function( __FUNCTION__, 'Image Prioritizer n.e.x.t' );
+	return '';
+}
+
+/**
  * Gets the script to lazy-load background images.
  *
  * Load the background image when it approaches the viewport using an IntersectionObserver.
