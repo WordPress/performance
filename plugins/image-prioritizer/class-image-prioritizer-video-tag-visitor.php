@@ -26,6 +26,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Image_Prioritizer_Video_Tag_Visitor extends Image_Prioritizer_Tag_Visitor {
 
 	/**
+	 * Class name used to indicate a video which is lazy-loaded.
+	 *
+	 * @since 0.2.0
+	 * @deprecated n.e.x.t Videos are lazy-loaded natively with `loading=lazy`, so the class is no longer added.
+	 * @var string
+	 */
+	const LAZY_VIDEO_CLASS_NAME = 'od-lazy-video';
+
+	/**
+	 * Whether the lazy-loading script was added to the body.
+	 *
+	 * @since 0.2.0
+	 * @deprecated n.e.x.t No lazy-loading script is added anymore, so this is always false.
+	 * @var bool
+	 */
+	protected bool $added_lazy_script = false;
+
+	/**
 	 * Visits a tag.
 	 *
 	 * @since 0.2.0

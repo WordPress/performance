@@ -979,6 +979,22 @@ class Test_Image_Prioritizer_Helper extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that the deprecated members of Image_Prioritizer_Video_Tag_Visitor remain defined.
+	 *
+	 * @coversNothing
+	 */
+	public function test_video_tag_visitor_deprecated_members_remain(): void {
+		$reflection = new ReflectionClass( Image_Prioritizer_Video_Tag_Visitor::class );
+
+		$this->assertSame( 'od-lazy-video', $reflection->getConstant( 'LAZY_VIDEO_CLASS_NAME' ) );
+
+		$this->assertTrue( $reflection->hasProperty( 'added_lazy_script' ) );
+		$property = $reflection->getProperty( 'added_lazy_script' );
+		$this->assertTrue( $property->isProtected() );
+		$this->assertFalse( $reflection->getDefaultProperties()['added_lazy_script'] );
+	}
+
+	/**
 	 * Test image_prioritizer_get_lazy_load_bg_image_script.
 	 *
 	 * @covers ::image_prioritizer_get_lazy_load_bg_image_script
