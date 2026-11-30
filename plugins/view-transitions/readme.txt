@@ -55,10 +55,6 @@ The **View Transitions** section under **Settings > Reading** lets you customize
 
 To reset any selector field back to its default, clear the text input and save changes.
 
-Under **Admin View Transitions** *(when not already provided by WordPress Core)*:
-
-* **WP Admin**: Enables smooth view transitions when navigating between screens in the WordPress admin area (disabled by default).
-
 = Where can I submit my plugin feedback? =
 
 Feedback is encouraged and much appreciated, especially since this plugin may contain future WordPress core features. If you have suggestions or requests for new features, you can [submit them as an issue in the WordPress Performance Team's GitHub repository](https://github.com/WordPress/performance/issues/new/choose). If you need help with troubleshooting or have a question about the plugin, please [create a new topic on our support forum](https://wordpress.org/support/plugin/view-transitions/#new-topic-0).
