@@ -6,6 +6,14 @@
  */
 
 /**
+ * View transition entry, with the element and its view transition name.
+ *
+ * @since n.e.x.t
+ *
+ * @typedef {[HTMLElement|null, string]} ViewTransitionEntry
+ */
+
+/**
  * Initializes view transitions for the current URL.
  *
  * @type {InitViewTransitionsFunction}
@@ -25,7 +33,7 @@ window.plvtInitViewTransitions = ( config ) => {
 	 * @param {string}       transitionType View transition type. Only 'default' is supported so far, but more to be added.
 	 * @param {Element}      bodyElement    The body element.
 	 * @param {Element|null} articleElement The post element relevant for the view transition, if any.
-	 * @return {Array<Array<any>>} View transition entries with each one containing the element and its view transition name.
+	 * @return {ViewTransitionEntry[]} View transition entries with each one containing the element and its view transition name.
 	 */
 	const getViewTransitionEntries = (
 		transitionType,
@@ -39,7 +47,10 @@ window.plvtInitViewTransitions = ( config ) => {
 			? Object.entries( config.globalTransitionNames || {} ).map(
 					( [ selector, name ] ) => {
 						const element = bodyElement.querySelector( selector );
-						return [ element, name ];
+						return /** @type {ViewTransitionEntry} */ ( [
+							element,
+							name,
+						] );
 					}
 			  )
 			: [];
@@ -51,7 +62,10 @@ window.plvtInitViewTransitions = ( config ) => {
 						( [ selector, name ] ) => {
 							const element =
 								articleElement.querySelector( selector );
-							return [ element, name ];
+							return /** @type {ViewTransitionEntry} */ ( [
+								element,
+								name,
+							] );
 						}
 				  )
 				: [];
@@ -79,8 +93,8 @@ window.plvtInitViewTransitions = ( config ) => {
 	/**
 	 * Temporarily sets view transition names for the given entries until the view transition has been completed.
 	 *
-	 * @param {Array<Array<any>>} entries   View transition entries as received from `getViewTransitionEntries()`.
-	 * @param {Promise<void>}     vtPromise Promise that resolves after the view transition has been completed.
+	 * @param {ViewTransitionEntry[]} entries   View transition entries as received from `getViewTransitionEntries()`.
+	 * @param {Promise<void>}         vtPromise Promise that resolves after the view transition has been completed.
 	 * @return {Promise<void>} Promise that resolves after the view transition names were reset.
 	 */
 	const setTemporaryViewTransitionNames = async ( entries, vtPromise ) => {

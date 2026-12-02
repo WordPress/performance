@@ -20,8 +20,17 @@ const withOptions = (
 	return command;
 };
 
-const catchException = ( /** @type {Function} */ handler ) => {
-	return async ( /** @type {any[]} */ ...args ) => {
+/**
+ * Wraps a command handler so that an exception is logged as an error.
+ *
+ * @since n.e.x.t
+ *
+ * @template {unknown[]} T
+ * @param {( ...args: T ) => unknown} handler Command handler.
+ * @return {( ...args: T ) => Promise<void>} Wrapped command handler.
+ */
+const catchException = ( handler ) => {
+	return async ( ...args ) => {
 		try {
 			await handler( ...args );
 		} catch ( error ) {
