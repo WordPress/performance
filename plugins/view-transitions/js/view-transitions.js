@@ -8,8 +8,6 @@
 /**
  * View transition entry, with the element and its view transition name.
  *
- * @since n.e.x.t
- *
  * @typedef {[HTMLElement|null, string]} ViewTransitionEntry
  */
 

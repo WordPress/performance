@@ -23,8 +23,6 @@ const withOptions = (
 /**
  * Wraps a command handler so that an exception is logged as an error.
  *
- * @since n.e.x.t
- *
  * @template {unknown[]} T
  * @param {( ...args: T ) => unknown} handler Command handler.
  * @return {( ...args: T ) => Promise<void>} Wrapped command handler.
