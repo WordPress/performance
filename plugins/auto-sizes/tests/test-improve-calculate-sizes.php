@@ -1736,6 +1736,64 @@ class Tests_Improve_Calculate_Sizes extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that a nested 100%-wide column preserves its parent column's relative width.
+	 *
+	 * @dataProvider data_nested_full_width_column_preserves_parent_relative_width
+	 *
+	 * @param string $inner_column_attrs Attributes JSON string for the inner column block (or empty string).
+	 * @param string $expected           Expected sizes attribute string.
+	 */
+	public function test_nested_full_width_column_preserves_parent_relative_width( string $inner_column_attrs, string $expected ): void {
+		$image_markup = $this->get_image_block_markup( self::$image_id, 'large' );
+
+		$inner_attr_part = '' !== $inner_column_attrs ? ' ' . $inner_column_attrs : '';
+		$block_content   = sprintf(
+			'<!-- wp:columns -->
+			<div class="wp-block-columns">
+				<!-- wp:column {"width":"50%%"} -->
+				<div class="wp-block-column">
+					<!-- wp:columns -->
+					<div class="wp-block-columns">
+						<!-- wp:column%1$s -->
+						<div class="wp-block-column">%2$s</div>
+						<!-- /wp:column -->
+					</div>
+					<!-- /wp:columns -->
+				</div>
+				<!-- /wp:column -->
+				<!-- wp:column {"width":"50%%"} -->
+				<div class="wp-block-column"></div>
+				<!-- /wp:column -->
+			</div>
+			<!-- /wp:columns -->',
+			$inner_attr_part,
+			$image_markup
+		);
+
+		$result = apply_filters( 'the_content', $block_content );
+
+		$this->assertStringContainsString( $expected, $result );
+	}
+
+	/**
+	 * Data provider for test_nested_full_width_column_preserves_parent_relative_width.
+	 *
+	 * @return array<string, array{0: string, 1: string}>
+	 */
+	public static function data_nested_full_width_column_preserves_parent_relative_width(): array {
+		return array(
+			'Nested single column without explicit width' => array(
+				'',
+				'sizes="(max-width: 310px) 100vw, 310px" ',
+			),
+			'Nested column with explicit 100% width'      => array(
+				'{"width":"100%"}',
+				'sizes="(max-width: 310px) 100vw, 310px" ',
+			),
+		);
+	}
+
+	/**
 	 * Filter the theme.json data to include relative layout sizes.
 	 *
 	 * @param WP_Theme_JSON_Data $theme_json Theme JSON object.

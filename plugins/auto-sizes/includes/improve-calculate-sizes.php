@@ -410,7 +410,7 @@ function auto_sizes_filter_render_block_context( array $context, array $block, ?
 			// Multiply with parent's width if available.
 			if (
 				isset( $parent_block->context['container_relative_width'] ) &&
-				( $current_width > 0.0 && $current_width < 1.0 )
+				( $current_width > 0.0 && $current_width <= 1.0 )
 			) {
 				$context['container_relative_width'] = $parent_block->context['container_relative_width'] * $current_width;
 			} else {
