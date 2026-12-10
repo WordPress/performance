@@ -76,6 +76,9 @@ class Test_WebP_Uploads_REST_API extends WP_UnitTestCase {
 	 * @covers ::webp_uploads_update_rest_attachment
 	 */
 	public function test_it_should_check_media_details_in_rest_response(): void {
+		// WebP is faster to encode than the default AVIF, and this test does not depend on the format.
+		update_option( 'perflab_modern_image_format', 'webp' );
+
 		$file_location = TESTS_PLUGIN_DIR . '/tests/data/images/leaves.jpg';
 		$attachment_id = self::factory()->attachment->create_upload_object( $file_location );
 
@@ -112,7 +115,7 @@ class Test_WebP_Uploads_REST_API extends WP_UnitTestCase {
 	 * @covers ::webp_uploads_update_rest_attachment
 	 */
 	public function test_it_should_skip_size_when_source_url_is_missing(): void {
-		$attachment_id = self::factory()->attachment->create_upload_object( TESTS_PLUGIN_DIR . '/tests/data/images/leaves.jpg' );
+		$attachment_id = $this->create_attachment_without_image_processing();
 		$post          = get_post( $attachment_id );
 		$this->assertInstanceOf( WP_Post::class, $post );
 
@@ -143,7 +146,7 @@ class Test_WebP_Uploads_REST_API extends WP_UnitTestCase {
 	 * @covers ::webp_uploads_update_rest_attachment
 	 */
 	public function test_it_should_skip_size_when_source_url_is_not_a_string(): void {
-		$attachment_id = self::factory()->attachment->create_upload_object( TESTS_PLUGIN_DIR . '/tests/data/images/leaves.jpg' );
+		$attachment_id = $this->create_attachment_without_image_processing();
 		$post          = get_post( $attachment_id );
 		$this->assertInstanceOf( WP_Post::class, $post );
 
@@ -174,7 +177,7 @@ class Test_WebP_Uploads_REST_API extends WP_UnitTestCase {
 	 * @covers ::webp_uploads_update_rest_attachment
 	 */
 	public function test_it_should_skip_size_source_when_file_is_missing_or_invalid(): void {
-		$attachment_id = self::factory()->attachment->create_upload_object( TESTS_PLUGIN_DIR . '/tests/data/images/leaves.jpg' );
+		$attachment_id = $this->create_attachment_without_image_processing();
 		$post          = get_post( $attachment_id );
 		$this->assertInstanceOf( WP_Post::class, $post );
 
@@ -209,7 +212,7 @@ class Test_WebP_Uploads_REST_API extends WP_UnitTestCase {
 	 * @covers ::webp_uploads_update_rest_attachment
 	 */
 	public function test_it_should_skip_full_source_when_file_is_missing_or_invalid(): void {
-		$attachment_id = self::factory()->attachment->create_upload_object( TESTS_PLUGIN_DIR . '/tests/data/images/leaves.jpg' );
+		$attachment_id = $this->create_attachment_without_image_processing();
 		$post          = get_post( $attachment_id );
 		$this->assertInstanceOf( WP_Post::class, $post );
 
@@ -245,7 +248,7 @@ class Test_WebP_Uploads_REST_API extends WP_UnitTestCase {
 	 * @covers ::webp_uploads_update_rest_attachment
 	 */
 	public function test_it_should_return_response_when_data_is_not_an_array(): void {
-		$attachment_id = self::factory()->attachment->create_upload_object( TESTS_PLUGIN_DIR . '/tests/data/images/leaves.jpg' );
+		$attachment_id = $this->create_attachment_without_image_processing();
 		$post          = get_post( $attachment_id );
 		$this->assertInstanceOf( WP_Post::class, $post );
 
@@ -255,5 +258,25 @@ class Test_WebP_Uploads_REST_API extends WP_UnitTestCase {
 
 		$this->assertSame( $response, $filtered );
 		$this->assertSame( 'not-an-array', $filtered->get_data() );
+	}
+
+	/**
+	 * Creates an image attachment without generating any image files.
+	 *
+	 * The tests using this build the REST response by hand, so they only need the attachment post and its file
+	 * path. Uploading a real image would encode every image size, which is slow for AVIF.
+	 *
+	 * @return int Attachment ID.
+	 */
+	private function create_attachment_without_image_processing(): int {
+		$attachment_id = self::factory()->attachment->create_object(
+			array(
+				'file'           => 'leaves.jpg',
+				'post_mime_type' => 'image/jpeg',
+			)
+		);
+		$this->assertIsInt( $attachment_id );
+
+		return $attachment_id;
 	}
 }
