@@ -106,7 +106,9 @@ function perflab_query_plugin_info( string $plugin_slug ) {
 				continue;
 			}
 
-			if ( ! isset( $all_performance_plugins[ $current_plugin_slug ] ) ) {
+			$plugin_data = $all_performance_plugins[ $current_plugin_slug ] ?? null;
+
+			if ( ! is_array( $plugin_data ) ) {
 				// Cache the fact that the plugin was not found.
 				$plugins[ $current_plugin_slug ] = array(
 					'error' => array(
@@ -117,7 +119,6 @@ function perflab_query_plugin_info( string $plugin_slug ) {
 
 				$has_errors = true;
 			} else {
-				$plugin_data                     = $all_performance_plugins[ $current_plugin_slug ];
 				$plugins[ $current_plugin_slug ] = wp_array_slice_assoc( $plugin_data, $fields );
 
 				// Enqueue the required plugins slug by adding it to the queue.
