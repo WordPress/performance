@@ -63,11 +63,13 @@ class Test_Audit_Autoloaded_Options extends WP_UnitTestCase {
 	 * Tests perflab_aao_autoloaded_options_size()
 	 *
 	 * @covers ::perflab_aao_autoloaded_options_size
+	 * @covers ::perflab_aao_get_autoload_values_to_autoload
 	 */
 	public function test_perflab_aao_autoloaded_options_size(): void {
 		global $wpdb;
 
 		$autoload_values = perflab_aao_get_autoload_values_to_autoload();
+		$this->assertSame( wp_autoload_values_to_autoload(), $autoload_values );
 
 		$autoloaded_options_size = $wpdb->get_var(
 			$wpdb->prepare(
