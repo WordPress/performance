@@ -21,17 +21,14 @@ class Tests_Prime_Attachment_Caches extends WP_UnitTestCase {
 	public static function set_up_before_class(): void {
 		parent::set_up_before_class();
 
-		// Priming only happens for more than one image, so two attachments are needed.
-		self::$image_ids = array(
-			self::factory()->attachment->create_upload_object( TESTS_PLUGIN_DIR . '/tests/data/images/leaves.jpg' ),
-			self::factory()->attachment->create_upload_object( TESTS_PLUGIN_DIR . '/tests/data/images/leaves.jpg' ),
-		);
+		// Priming only happens for more than one image. Four attachments let the query count test compare two sizes of content.
+		for ( $i = 0; $i < 4; $i++ ) {
+			self::$image_ids[] = self::factory()->attachment->create_upload_object( TESTS_PLUGIN_DIR . '/tests/data/images/leaves.jpg' );
+		}
 	}
 
 	/**
 	 * Test that the priming filter is registered to run before blocks are rendered.
-	 *
-	 * @covers ::auto_sizes_prime_attachment_caches
 	 */
 	public function test_priming_runs_before_do_blocks(): void {
 		$priming_priority   = has_filter( 'the_content', 'auto_sizes_prime_attachment_caches' );
@@ -78,10 +75,51 @@ class Tests_Prime_Attachment_Caches extends WP_UnitTestCase {
 
 		apply_filters( 'the_content', $block_content );
 
-		$this->assertSame( self::$image_ids, array_keys( $cache_states ), 'Both image blocks should have rendered.' );
+		$this->assertSame( self::$image_ids, array_keys( $cache_states ), 'Every image block should have rendered.' );
 		foreach ( self::$image_ids as $image_id ) {
 			$this->assertTrue( $cache_states[ $image_id ]['post'], "The post cache for attachment {$image_id} should be primed before its block renders." );
 			$this->assertTrue( $cache_states[ $image_id ]['meta'], "The meta cache for attachment {$image_id} should be primed before its block renders." );
 		}
+	}
+
+	/**
+	 * Test that rendering more image blocks does not add database queries.
+	 *
+	 * @covers ::auto_sizes_prime_attachment_caches
+	 */
+	public function test_query_count_does_not_grow_with_number_of_images(): void {
+		// Warm up caches unrelated to the attachments, such as options and theme data.
+		$this->get_query_count_for_image_blocks( 2 );
+
+		$two_images  = $this->get_query_count_for_image_blocks( 2 );
+		$four_images = $this->get_query_count_for_image_blocks( 4 );
+
+		$this->assertSame( $two_images, $four_images, 'Rendering more image blocks should not add database queries once the attachment caches are primed.' );
+	}
+
+	/**
+	 * Returns the number of queries made while filtering content with the given number of image blocks.
+	 *
+	 * @param int $count Number of image blocks.
+	 * @return int Number of queries.
+	 */
+	private function get_query_count_for_image_blocks( int $count ): int {
+		global $wpdb;
+
+		$image_ids = array_slice( self::$image_ids, 0, $count );
+		$content   = '';
+		foreach ( $image_ids as $image_id ) {
+			$content .= '<!-- wp:image {"id":' . $image_id . ',"sizeSlug":"large","linkDestination":"none"} --><figure class="wp-block-image size-large"><img src="' . wp_get_attachment_image_url( $image_id, 'large' ) . '" alt="" class="wp-image-' . $image_id . '"/></figure><!-- /wp:image -->';
+		}
+
+		// Start with cold attachment caches.
+		foreach ( $image_ids as $image_id ) {
+			clean_post_cache( $image_id );
+		}
+
+		$queries_before = $wpdb->num_queries;
+		apply_filters( 'the_content', $content );
+
+		return $wpdb->num_queries - $queries_before;
 	}
 }
