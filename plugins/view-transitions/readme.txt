@@ -1,7 +1,7 @@
 === View Transitions ===
 
 Contributors: wordpressdotorg
-Tested up to: 7.0
+Tested up to: 7.2
 Stable tag:   1.2.1
 License:      GPLv2 or later
 License URI:  https://www.gnu.org/licenses/gpl-2.0.html
@@ -39,6 +39,21 @@ Cross-document view transitions are supported in a variety of browsers, includin
 2. Use the controls in the **View Transitions** section to configure view transitions.
 
 == Frequently Asked Questions ==
+
+= What do the View Transitions settings on Settings > Reading do? =
+
+The **View Transitions** section under **Settings > Reading** lets you customize how cross-document view transitions behave on your site:
+
+* **Override Theme Configuration** *(only shown if your active theme explicitly configures `view-transitions` theme support)*: When checked, the plugin settings below override the configuration provided by your theme.
+* **Default Transition Animation**: Sets the default animation used when navigating between pages (`Fade` by default, or `Slide`, `Swipe`, and `Wipe` from right, left, bottom, or top).
+* **Transition Animation Duration**: Sets the animation duration in milliseconds (default `400`).
+* **Header Selector**: CSS selector for the global header element (default `header`) so it persists smoothly across navigations instead of animating with the main content.
+* **Main Selector**: CSS selector for the global main content area (default `main`) to animate as the primary page region.
+* **Post Title Selector**: CSS selector for the post title element (default `.wp-block-post-title, .entry-title`) so clicking a post link smoothly transitions the title into the singular post view.
+* **Post Thumbnail Selector**: CSS selector for the post thumbnail element (default `.wp-post-image`) to morph featured images smoothly between archive/list and single post views.
+* **Post Content Selector**: CSS selector for the post content container (default `.wp-block-post-content, .entry-content`) to transition post body content between views.
+
+To reset any selector field back to its default, clear the text input and save changes.
 
 = Where can I submit my plugin feedback? =
 
