@@ -1503,6 +1503,7 @@ class Tests_Improve_Calculate_Sizes extends WP_UnitTestCase {
 		);
 
 		$result = apply_filters( 'the_content', $block_content );
+		$result = $this->remove_gallery_mobile_sizes( $result );
 		$this->assertSame( $image_count, substr_count( $result, $expected ), 'Expected all gallery images to have the same calculated sizes attribute.' );
 	}
 
@@ -1639,6 +1640,7 @@ class Tests_Improve_Calculate_Sizes extends WP_UnitTestCase {
 		);
 
 		$result = apply_filters( 'the_content', $block_content );
+		$result = $this->remove_gallery_mobile_sizes( $result );
 
 		if ( '' === $small_img_expected || $small_img_expected === $big_img_expected ) {
 			$this->assertSame( $image_count, substr_count( $result, $big_img_expected ) );
@@ -2275,6 +2277,163 @@ class Tests_Improve_Calculate_Sizes extends WP_UnitTestCase {
 		$this->assertContains( 'is_parent_aligned', $uses_context );
 		$this->assertContains( 'max_alignment', $uses_context );
 		$this->assertContains( 'container_relative_width', $uses_context );
+	}
+
+	/**
+	 * Test the media condition that Gallery block images get for viewports below 600px.
+	 *
+	 * @dataProvider data_gallery_mobile_sizes
+	 *
+	 * @covers ::auto_sizes_filter_render_block_context
+	 * @covers ::auto_sizes_filter_image_tag
+	 *
+	 * @param array<int, array<string, mixed>> $galleries             Attributes and image count of each gallery on the page.
+	 * @param array<int, int|null>             $expected_mobile_sizes Expected vw value for each image in order, or null for no media condition.
+	 */
+	public function test_gallery_mobile_sizes( array $galleries, array $expected_mobile_sizes ): void {
+		$block_content = '';
+		foreach ( $galleries as $gallery ) {
+			$image_block = '';
+			for ( $i = 0; $i < $gallery['image_count']; $i++ ) {
+				$image_block .= $this->get_image_block_markup( self::$image_id, 'large' );
+			}
+			$block_content .= $this->get_gallery_block_markup( $image_block, $gallery['attrs'] );
+		}
+
+		$result = apply_filters( 'the_content', $block_content );
+
+		preg_match_all( '/sizes="([^"]+)"/', $result, $matches );
+		$this->assertCount( count( $expected_mobile_sizes ), $matches[1] );
+
+		foreach ( $expected_mobile_sizes as $index => $expected_mobile_size ) {
+			if ( null === $expected_mobile_size ) {
+				$this->assertStringNotContainsString( '599px', $matches[1][ $index ], "Image $index should not have a mobile media condition." );
+			} else {
+				$this->assertStringStartsWith( "(max-width: 599px) {$expected_mobile_size}vw, ", $matches[1][ $index ], "Image $index has the wrong mobile size." );
+			}
+		}
+	}
+
+	/**
+	 * Data provider for {@see self::test_gallery_mobile_sizes()}.
+	 *
+	 * @return array<string, array{0: array<int, array<string, mixed>>, 1: array<int, int|null>}> Arguments passed to the test method.
+	 */
+	public static function data_gallery_mobile_sizes(): array {
+		return array(
+			'1 image, automatic columns'               => array(
+				array(
+					array(
+						'image_count' => 1,
+						'attrs'       => array(),
+					),
+				),
+				array( null ),
+			),
+			'3 images, 1 column'                       => array(
+				array(
+					array(
+						'image_count' => 3,
+						'attrs'       => array( 'columns' => 1 ),
+					),
+				),
+				array( null, null, null ),
+			),
+			'2 images, 2 columns'                      => array(
+				array(
+					array(
+						'image_count' => 2,
+						'attrs'       => array( 'columns' => 2 ),
+					),
+				),
+				array( 50, 50 ),
+			),
+			'3 images, 3 columns: last image is alone' => array(
+				array(
+					array(
+						'image_count' => 3,
+						'attrs'       => array( 'columns' => 3 ),
+					),
+				),
+				array( 50, 50, 100 ),
+			),
+			'3 images, automatic columns'              => array(
+				array(
+					array(
+						'image_count' => 3,
+						'attrs'       => array(),
+					),
+				),
+				array( 50, 50, 100 ),
+			),
+			'4 images, 3 columns'                      => array(
+				array(
+					array(
+						'image_count' => 4,
+						'attrs'       => array( 'columns' => 3 ),
+					),
+				),
+				array( 50, 50, 50, 50 ),
+			),
+			'5 images, 3 columns'                      => array(
+				array(
+					array(
+						'image_count' => 5,
+						'attrs'       => array( 'columns' => 3 ),
+					),
+				),
+				array( 50, 50, 50, 50, 100 ),
+			),
+			'3 images, 3 columns, wide alignment'      => array(
+				array(
+					array(
+						'image_count' => 3,
+						'attrs'       => array(
+							'columns' => 3,
+							'align'   => 'wide',
+						),
+					),
+				),
+				array( 50, 50, 100 ),
+			),
+			'3 images, 3 columns, random order'        => array(
+				array(
+					array(
+						'image_count' => 3,
+						'attrs'       => array(
+							'columns'     => 3,
+							'randomOrder' => true,
+						),
+					),
+				),
+				array( 100, 100, 100 ),
+			),
+			'Two galleries: 3 images, then 2 images'   => array(
+				array(
+					array(
+						'image_count' => 3,
+						'attrs'       => array( 'columns' => 3 ),
+					),
+					array(
+						'image_count' => 2,
+						'attrs'       => array( 'columns' => 2 ),
+					),
+				),
+				array( 50, 50, 100, 50, 50 ),
+			),
+		);
+	}
+
+	/**
+	 * Removes the Gallery block mobile media condition from sizes attributes.
+	 *
+	 * The mobile media condition is tested in {@see self::test_gallery_mobile_sizes()}.
+	 *
+	 * @param string $content Rendered content.
+	 * @return string Content without the mobile media condition.
+	 */
+	private function remove_gallery_mobile_sizes( string $content ): string {
+		return (string) preg_replace( '/sizes="\(max-width: 599px\) \d+vw, /', 'sizes="', $content );
 	}
 
 	/**
