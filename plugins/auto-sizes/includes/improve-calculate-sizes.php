@@ -124,6 +124,24 @@ function auto_sizes_filter_image_tag( $content, array $parsed_block, WP_Block $b
 				$size = array( 420, 420 );
 			}
 
+			/*
+			 * When a Gallery block has a wide or full alignment, child Image blocks inherit that
+			 * alignment unless the child block explicitly sets its own alignment.
+			 */
+			$is_parent_gallery_aligned = (bool) ( $block->context['is_parent_aligned'] ?? false );
+			if ( $is_parent_gallery_aligned && '' === $alignment ) {
+				$alignment = $max_alignment;
+
+				/*
+				 * A full alignment normally spans the whole viewport, but inside a narrower
+				 * container (e.g. a column) the gallery is constrained to that container instead.
+				 * The resulting width cannot be expressed reliably here, so keep the default sizes.
+				 */
+				if ( 1.0 !== (float) $container_relative_width && 'full' === $alignment ) {
+					return $sizes;
+				}
+			}
+
 			$better_sizes = auto_sizes_calculate_better_sizes( $id, $size, $alignment, $width, $max_alignment, $container_relative_width );
 
 			// If better sizes can't be calculated, use the default sizes.
@@ -311,7 +329,7 @@ function auto_sizes_filter_uses_context( array $uses_context, WP_Block_Type $blo
 	// Define block-specific context usage.
 	$block_specific_context = array(
 		'core/cover'               => array( 'max_alignment', 'container_relative_width' ),
-		'core/image'               => array( 'max_alignment', 'container_relative_width' ),
+		'core/image'               => array( 'max_alignment', 'container_relative_width', 'is_parent_aligned' ),
 		'core/post-featured-image' => array( 'max_alignment', 'container_relative_width' ),
 		'core/group'               => array( 'max_alignment' ),
 		'core/columns'             => array( 'max_alignment', 'column_count', 'container_relative_width' ),
@@ -362,8 +380,8 @@ function auto_sizes_filter_render_block_context( array $context, array $block, ?
 		// Store the total number of inner images in the gallery context for child blocks to access.
 		$context['gallery_total_images'] = $gallery_image_block_count;
 
-		if ( isset( $block['attrs']['columns'] ) && '' !== $block['attrs']['columns'] ) {
-			$context['gallery_column_count'] = $block['attrs']['columns'] ?? '';
+		if ( isset( $block['attrs']['columns'] ) && is_numeric( $block['attrs']['columns'] ) && (int) $block['attrs']['columns'] > 0 ) {
+			$context['gallery_column_count'] = (int) $block['attrs']['columns'];
 		} elseif ( $gallery_image_block_count <= 3 ) {
 			/*
 			 * Fallback to the inner block count if column count isn't explicitly set.
@@ -375,10 +393,14 @@ function auto_sizes_filter_render_block_context( array $context, array $block, ?
 		} else {
 			$context['gallery_column_count'] = 3;
 		}
+
+		// If the gallery is wide or full aligned, treat child Image blocks as aligned too.
+		$gallery_alignment            = $block['attrs']['align'] ?? '';
+		$context['is_parent_aligned'] = in_array( $gallery_alignment, array( 'wide', 'full' ), true );
 	}
 
 	// Special handling for images inside galleries, as they have a different layout calculation that depends on the number of columns.
-	if ( 'core/image' === $block['blockName'] && isset( $parent_block ) && 'core/gallery' === $parent_block->parsed_block['blockName'] ) {
+	if ( 'core/image' === $block['blockName'] && $parent_block instanceof WP_Block && 'core/gallery' === $parent_block->parsed_block['blockName'] ) {
 		$columns      = $parent_block->context['gallery_column_count'] ?? 0;
 		$total_images = $parent_block->context['gallery_total_images'] ?? 0;
 
@@ -411,14 +433,7 @@ function auto_sizes_filter_render_block_context( array $context, array $block, ?
 		}
 
 		// Multiply with parent's width if available.
-		if (
-			isset( $parent_block->context['container_relative_width'] ) &&
-			( $current_width > 0.0 || $current_width < 1.0 )
-		) {
-			$context['container_relative_width'] = $parent_block->context['container_relative_width'] * $current_width;
-		} else {
-			$context['container_relative_width'] = $current_width;
-		}
+		$context['container_relative_width'] = ( $parent_block->context['container_relative_width'] ?? 1 ) * $current_width;
 	}
 
 	if ( 'core/columns' === $block['blockName'] ) {
