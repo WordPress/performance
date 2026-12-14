@@ -145,7 +145,21 @@ function auto_sizes_filter_image_tag( $content, array $parsed_block, WP_Block $b
 			$better_sizes = auto_sizes_calculate_better_sizes( $id, $size, $alignment, $width, $max_alignment, $container_relative_width );
 
 			// If better sizes can't be calculated, use the default sizes.
-			return false !== $better_sizes ? $better_sizes : $sizes;
+			if ( false === $better_sizes ) {
+				return $sizes;
+			}
+
+			/*
+			 * Below a 600px viewport, the Gallery block ignores its column setting and shows two images per row.
+			 * Add a media condition for that layout, so that the same markup works for every viewport.
+			 * See https://github.com/WordPress/gutenberg/blob/trunk/packages/block-library/src/gallery/style.scss.
+			 */
+			$gallery_mobile_width = $block->context['gallery_mobile_width'] ?? null;
+			if ( is_int( $gallery_mobile_width ) ) {
+				$better_sizes = sprintf( '(max-width: 599px) %dvw, %s', $gallery_mobile_width, $better_sizes );
+			}
+
+			return $better_sizes;
 		};
 
 		// Hook this filter early, before default filters are run.
@@ -329,7 +343,7 @@ function auto_sizes_filter_uses_context( array $uses_context, WP_Block_Type $blo
 	// Define block-specific context usage.
 	$block_specific_context = array(
 		'core/cover'               => array( 'max_alignment', 'container_relative_width' ),
-		'core/image'               => array( 'max_alignment', 'container_relative_width', 'is_parent_aligned' ),
+		'core/image'               => array( 'max_alignment', 'container_relative_width', 'is_parent_aligned', 'gallery_mobile_width' ),
 		'core/post-featured-image' => array( 'max_alignment', 'container_relative_width' ),
 		'core/group'               => array( 'max_alignment' ),
 		'core/columns'             => array( 'max_alignment', 'column_count', 'container_relative_width' ),
@@ -419,6 +433,18 @@ function auto_sizes_filter_render_block_context( array $context, array $block, ?
 
 			$remainder              = $total_images % $columns;
 			$full_rows_images_count = $total_images - $remainder;
+
+			/*
+			 * Below a 600px viewport, each image takes half the row, and a lone image in the last row
+			 * takes the full row. A single-column gallery stays at full width, which the regular sizes
+			 * already describe. With a random order, the last image is unknown on the server, so every
+			 * image uses the full width.
+			 */
+			if ( $columns > 1 ) {
+				$is_random_order                 = true === ( $parent_block->parsed_block['attrs']['randomOrder'] ?? false );
+				$is_lone_last_image              = 1 === $total_images % 2 && $image_index === $total_images - 1;
+				$context['gallery_mobile_width'] = ( $is_random_order || $is_lone_last_image ) ? 100 : 50;
+			}
 
 			if ( $remainder > 0 && $image_index >= $full_rows_images_count ) {
 				// Image falls in the last, incomplete row. Distribute evenly among leftovers.
