@@ -58,8 +58,6 @@ class Tests_Prime_Block_Tree_Attachment_Caches extends WP_UnitTestCase {
 
 	/**
 	 * Test that the priming filter is registered.
-	 *
-	 * @covers ::auto_sizes_prime_block_tree_attachment_caches
 	 */
 	public function test_priming_filter_is_registered(): void {
 		$this->assertSame( 10, has_filter( 'render_block_data', 'auto_sizes_prime_block_tree_attachment_caches' ) );
@@ -168,6 +166,43 @@ class Tests_Prime_Block_Tree_Attachment_Caches extends WP_UnitTestCase {
 		$group = parse_blocks( $this->get_group_block( $this->get_image_block( self::$image_ids[0] ) . $this->get_image_block( self::$image_ids[1] ) ) )[0];
 
 		$this->assertSame( $group, auto_sizes_prime_block_tree_attachment_caches( $group, $group, null ) );
+	}
+
+	/**
+	 * Test that rendering more images in a block tree does not add database queries.
+	 *
+	 * @covers ::auto_sizes_prime_block_tree_attachment_caches
+	 */
+	public function test_query_count_does_not_grow_with_number_of_images(): void {
+		// Warm up caches unrelated to the attachments, such as options and theme data.
+		$this->get_query_count_for_group_of_images( 2 );
+
+		$two_images   = $this->get_query_count_for_group_of_images( 2 );
+		$three_images = $this->get_query_count_for_group_of_images( 3 );
+
+		$this->assertSame( $two_images, $three_images, 'Rendering more images in a block tree should not add database queries once the attachment caches are primed.' );
+	}
+
+	/**
+	 * Returns the number of queries made while rendering a group block with the given number of image blocks.
+	 *
+	 * @param int $count Number of image blocks.
+	 * @return int Number of queries.
+	 */
+	private function get_query_count_for_group_of_images( int $count ): int {
+		global $wpdb;
+
+		$inner_blocks = '';
+		foreach ( array_slice( self::$image_ids, 0, $count ) as $image_id ) {
+			$inner_blocks .= $this->get_image_block( $image_id );
+		}
+		$content = $this->get_group_block( $inner_blocks );
+
+		$this->clean_attachment_caches();
+		$queries_before = $wpdb->num_queries;
+		do_blocks( $content );
+
+		return $wpdb->num_queries - $queries_before;
 	}
 
 	/**
