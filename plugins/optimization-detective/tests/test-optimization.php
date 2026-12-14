@@ -114,11 +114,12 @@ class Test_OD_Optimization extends WP_UnitTestCase {
 		echo $template_start;
 
 		// Attempt to flush the output, which will fail because the output buffer was opened without the flushable flag.
-		$this->assertFalse( ob_flush() );
+		// PHP also raises a "Failed to flush buffer" notice in this case, which is suppressed since the failure is expected.
+		$this->assertFalse( @ob_flush() ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 
 		// This will also be sent into the filter.
 		echo $template_middle;
-		$this->assertFalse( ob_flush() );
+		$this->assertFalse( @ob_flush() ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		$this->assertSame( $initial_level + 2, ob_get_level() );
 
 		// Start a nested output buffer which will also end up getting sent into the filter.

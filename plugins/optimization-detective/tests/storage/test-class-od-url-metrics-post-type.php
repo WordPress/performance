@@ -117,16 +117,18 @@ class Test_OD_Storage_Post_Type extends WP_UnitTestCase {
 
 		return array(
 			'malformed_json'        => array(
-				'post_content'   => '{"bad":',
-				'expected_value' => array(),
+				'post_content'           => '{"bad":',
+				'expected_value'         => array(),
+				'expect_triggered_error' => true,
 			),
 			'not_array_json'        => array(
 				'post_content'   => '{"cool":"beans"}',
 				'expected_value' => array(),
 			),
 			'missing_keys'          => array(
-				'post_content'   => '[{},{},{}]',
-				'expected_value' => array(),
+				'post_content'           => '[{},{},{}]',
+				'expected_value'         => array(),
+				'expect_triggered_error' => true,
 			),
 			'valid_sans_uuid'       => array(
 				'post_content'   => wp_json_encode( $valid_content ),
@@ -150,10 +152,14 @@ class Test_OD_Storage_Post_Type extends WP_UnitTestCase {
 	 *
 	 * @dataProvider data_provider_test_get_url_metrics_from_post
 	 *
-	 * @param string               $post_content Post content.
-	 * @param array<string, mixed> $expected_value Expected value.
+	 * @param string               $post_content           Post content.
+	 * @param array<string, mixed> $expected_value         Expected value.
+	 * @param bool                 $expect_triggered_error Whether wp_trigger_error() is expected to be called.
 	 */
-	public function test_get_url_metrics_from_post( string $post_content, array $expected_value ): void {
+	public function test_get_url_metrics_from_post( string $post_content, array $expected_value, bool $expect_triggered_error = false ): void {
+		if ( $expect_triggered_error ) {
+			$this->set_expected_triggered_error( 'OD_URL_Metrics_Post_Type::get_url_metrics_from_post' );
+		}
 		$post = self::factory()->post->create_and_get(
 			array(
 				'post_type'    => OD_URL_Metrics_Post_Type::SLUG,
