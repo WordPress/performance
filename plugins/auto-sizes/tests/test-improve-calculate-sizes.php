@@ -1504,9 +1504,13 @@ class Tests_Improve_Calculate_Sizes extends WP_UnitTestCase {
 	 */
 	public static function data_post_featured_image_block_image_sizes(): array {
 		return array(
-			'Return medium image size 300px' => array(
+			'Return thumbnail image size 150px' => array(
+				'thumbnail',
+				'sizes="(max-width: 150px) 100vw, 150px" ',
+			),
+			'Return contentSize 620px instead of medium size 300px' => array(
 				'medium',
-				'sizes="(max-width: 300px) 100vw, 300px" ',
+				'sizes="(max-width: 620px) 100vw, 620px" ',
 			),
 			'Return contentSize 620px instead of large size 1024px' => array(
 				'large',
@@ -1618,12 +1622,12 @@ class Tests_Improve_Calculate_Sizes extends WP_UnitTestCase {
 	/**
 	 * Helper to generate image block markup.
 	 *
-	 * @param int    $attachment_id Attachment ID.
-	 * @param string $size          Optional. Image size. Default 'full'.
-	 * @param string $align         Optional. Image alignment. Default null.
+	 * @param int         $attachment_id Attachment ID.
+	 * @param string      $size          Optional. Image size. Default 'full'.
+	 * @param string|null $align         Optional. Image alignment. Default null.
 	 * @return string Image block markup.
 	 */
-	public function get_image_block_markup( int $attachment_id, string $size = 'full', string $align = null ): string {
+	public function get_image_block_markup( int $attachment_id, string $size = 'full', ?string $align = null ): string {
 		$image_url = wp_get_attachment_image_url( $attachment_id, $size );
 
 		$atts = array(
