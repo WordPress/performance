@@ -1337,8 +1337,6 @@ class Tests_Improve_Calculate_Sizes extends WP_UnitTestCase {
 	/**
 	 * Test that a column width stored as a number, as in old versions of the Columns block, is handled.
 	 *
-	 * @since n.e.x.t
-	 *
 	 * @covers ::auto_sizes_filter_render_block_context
 	 */
 	public function test_image_block_in_column_with_numeric_width(): void {
