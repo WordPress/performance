@@ -542,6 +542,7 @@ class Test_WebP_Uploads_Helper extends TestCase {
 			array(
 				'image/jpeg' => array( 'image/jpeg', 'image/avif' ),
 				'image/png'  => array( 'image/png', 'image/avif' ),
+				'image/webp' => array( 'image/webp', 'image/jpeg' ),
 				'image/avif' => array( 'image/avif', 'image/jpeg' ),
 			),
 			webp_uploads_get_upload_image_mime_transforms(),
@@ -600,6 +601,7 @@ class Test_WebP_Uploads_Helper extends TestCase {
 				array(
 					'image/jpeg' => array( 'image/jpeg', 'image/avif' ),
 					'image/png'  => array( 'image/png', 'image/avif' ),
+					'image/webp' => array( 'image/webp', 'image/jpeg' ),
 					'image/avif' => array( 'image/avif', 'image/jpeg' ),
 				),
 				$transforms
@@ -610,6 +612,7 @@ class Test_WebP_Uploads_Helper extends TestCase {
 					'image/jpeg' => array( 'image/jpeg', 'image/webp' ),
 					'image/png'  => array( 'image/png', 'image/webp' ),
 					'image/webp' => array( 'image/webp', 'image/jpeg' ),
+					'image/avif' => array( 'image/avif', 'image/jpeg' ),
 				),
 				$transforms
 			);

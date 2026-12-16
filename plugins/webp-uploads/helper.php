@@ -22,6 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @since 1.0.0
  * @since 2.0.0 Added support for AVIF.
  * @since 2.2.0 Added support for PNG.
+ * @since n.e.x.t Included both WebP and AVIF JPEG fallback transforms when fallback output is enabled.
  *
  * @return array<string, array<string>> An array of valid mime types, where the key is the mime type and the value is the extension type.
  */
@@ -43,9 +44,10 @@ function webp_uploads_get_upload_image_mime_transforms(): array {
 	// Check setting for whether to generate both JPEG and the modern output format.
 	if ( webp_uploads_is_fallback_enabled() ) {
 		$default_transforms = array(
-			'image/jpeg'              => array( 'image/jpeg', 'image/' . $output_format ),
-			'image/png'               => array( 'image/png', 'image/' . $output_format ),
-			'image/' . $output_format => array( 'image/' . $output_format, 'image/jpeg' ),
+			'image/jpeg' => array( 'image/jpeg', 'image/' . $output_format ),
+			'image/png'  => array( 'image/png', 'image/' . $output_format ),
+			'image/webp' => array( 'image/webp', 'image/jpeg' ),
+			'image/avif' => array( 'image/avif', 'image/jpeg' ),
 		);
 	}
 
@@ -589,6 +591,31 @@ function webp_uploads_get_mime_type_image( int $attachment_id, string $src, stri
 				$src
 			);
 			return '' === $result ? null : $result;
+		}
+	}
+
+	return null;
+}
+
+/**
+ * Retrieves a legacy fallback (JPEG or PNG) URL for a modern-format image URL if available.
+ *
+ * @since n.e.x.t
+ *
+ * @param int    $attachment_id The attachment ID.
+ * @param string $src           The image URL.
+ * @return non-empty-string|null Returns the fallback image URL if available, otherwise null.
+ */
+function webp_uploads_get_fallback_mime_type_image( int $attachment_id, string $src ): ?string {
+	$filetype = wp_check_filetype( $src );
+	if ( ! in_array( $filetype['type'], array( 'image/webp', 'image/avif' ), true ) ) {
+		return null;
+	}
+
+	foreach ( array( 'image/jpeg', 'image/png' ) as $fallback_mime ) {
+		$fallback_url = webp_uploads_get_mime_type_image( $attachment_id, $src, $fallback_mime );
+		if ( is_string( $fallback_url ) ) {
+			return $fallback_url;
 		}
 	}
 
