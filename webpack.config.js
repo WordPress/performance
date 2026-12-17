@@ -48,9 +48,15 @@ const pluginsWithBuild = [
 ];
 
 /**
+ * Webpack environment, as passed with `--env`.
+ *
+ * @typedef {{plugin?: string, zip?: boolean, force?: boolean}} WebpackEnv
+ */
+
+/**
  * Webpack Config: Performance Lab
  *
- * @param {*} env Webpack environment
+ * @param {WebpackEnv} env Webpack environment
  * @return {Object} Webpack configuration
  */
 const performanceLab = ( env ) => {
@@ -84,7 +90,7 @@ const performanceLab = ( env ) => {
 /**
  * Webpack Config: Embed Optimizer
  *
- * @param {*} env Webpack environment
+ * @param {WebpackEnv} env Webpack environment
  * @return {Object} Webpack configuration
  */
 const embedOptimizer = ( env ) => {
@@ -122,7 +128,7 @@ const embedOptimizer = ( env ) => {
 /**
  * Webpack Config: Image Prioritizer
  *
- * @param {*} env Webpack environment
+ * @param {WebpackEnv} env Webpack environment
  * @return {Object} Webpack configuration
  */
 const imagePrioritizer = ( env ) => {
@@ -172,7 +178,7 @@ const imagePrioritizer = ( env ) => {
 /**
  * Webpack Config: Optimization Detective
  *
- * @param {*} env Webpack environment
+ * @param {WebpackEnv} env Webpack environment
  * @return {Object} Webpack configuration
  */
 const optimizationDetective = ( env ) => {
@@ -261,7 +267,7 @@ const optimizationDetective = ( env ) => {
 /**
  * Webpack Config: View Transitions
  *
- * @param {*} env Webpack environment
+ * @param {WebpackEnv} env Webpack environment
  * @return {Object} Webpack configuration
  */
 const viewTransitions = ( env ) => {
@@ -319,7 +325,7 @@ const viewTransitions = ( env ) => {
 /**
  * Webpack Config: Web Worker Offloading
  *
- * @param {*} env Webpack environment
+ * @param {WebpackEnv} env Webpack environment
  * @return {Object} Webpack configuration
  */
 const webWorkerOffloading = ( env ) => {
@@ -370,7 +376,7 @@ const webWorkerOffloading = ( env ) => {
  * Webpack configuration for building the plugin for distribution.
  * Note: Need to pass plugin name like `--env.plugin=plugin-name` to build particular plugin.
  *
- * @param {*} env Webpack environment
+ * @param {WebpackEnv} env Webpack environment
  * @return {Object} Webpack configuration
  */
 const buildPlugin = ( env ) => {
@@ -384,6 +390,7 @@ const buildPlugin = ( env ) => {
 		return defaultBuildConfig;
 	}
 
+	const plugin = env.plugin;
 	const buildDir = path.resolve( __dirname, 'build' );
 	const to = path.resolve( buildDir, env.plugin );
 	const from = path.resolve( __dirname, 'plugins', env.plugin );
@@ -425,11 +432,11 @@ const buildPlugin = ( env ) => {
 
 					// After emit, generate build manifest.
 					compiler.hooks.afterEmit.tap( 'AfterEmitPlugin', () => {
-						generateBuildManifest( env.plugin, from );
+						generateBuildManifest( plugin, from );
 
 						// If zip flag is passed, create a zip file.
 						if ( env.zip ) {
-							createPluginZip( buildDir, env.plugin, {
+							createPluginZip( buildDir, plugin, {
 								force: Boolean( env.force ),
 							} );
 						}

@@ -28,7 +28,7 @@ exports.options = [
 /**
  * Checks a plugin directory for the required versions.
  *
- * @throws Error When there are inconsistent versions.
+ * @throws {Error} When there are inconsistent versions.
  *
  * @param {string} pluginDirectory
  * @return {Promise<string>} Consistent version.
