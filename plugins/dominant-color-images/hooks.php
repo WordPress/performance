@@ -202,23 +202,24 @@ add_action( 'wp_enqueue_scripts', 'dominant_color_add_inline_style' );
 /**
  * Enqueue the LQIP CSS stylesheet on the frontend.
  *
- * When the DOMINANT_COLOR_LQIP_HOVER constant is defined and truthy, an
- * additional inline rule hides the image content on hover (via
- * object-position) so the gradient placeholder peeks through. This is
- * intended for development and QA purposes — it allows verifying that
- * the correct LQIP gradient is rendered behind each image without
- * inspecting the DOM.
+ * Loads the minified stylesheet unless SCRIPT_DEBUG is enabled, falling
+ * back to the unminified source when the minified file is unavailable.
  *
  * @since n.e.x.t
  */
 function dominant_color_enqueue_lqip_css(): void {
-	$css_path = __DIR__ . '/assets/lqip.css';
+	$suffix   = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
+	$css_path = __DIR__ . '/assets/lqip' . $suffix . '.css';
 
 	if ( ! file_exists( $css_path ) ) {
-		return;
+		$suffix   = '';
+		$css_path = __DIR__ . '/assets/lqip.css';
+
+		if ( ! file_exists( $css_path ) ) {
+			return;
+		}
 	}
 
-	$suffix  = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
 	$css_url = plugin_dir_url( __FILE__ ) . 'assets/lqip' . $suffix . '.css';
 
 	wp_enqueue_style( 'dominant-color-lqip', $css_url, array(), 'n.e.x.t' );
