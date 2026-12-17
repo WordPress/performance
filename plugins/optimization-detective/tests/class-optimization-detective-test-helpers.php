@@ -49,7 +49,7 @@ trait Optimization_Detective_Test_Helpers {
 	 * wp_trigger_error(), which raises a PHP error only when WP_DEBUG is enabled. This catches the expected
 	 * error so that the test can continue, and fails the test if the error is not raised.
 	 *
-	 * @param string $function_name Function name passed to wp_trigger_error(), for example `OD_HTML_Tag_Processor::warn`.
+	 * @param string $function_name Function name passed to wp_trigger_error(), for example `OD_HTML_Tag_Processor::next_token`.
 	 */
 	public function set_expected_triggered_error( string $function_name ): void {
 		$this->expected_triggered_errors[] = $function_name;

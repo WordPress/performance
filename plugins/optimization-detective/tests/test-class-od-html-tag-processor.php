@@ -499,8 +499,8 @@ class Test_OD_HTML_Tag_Processor extends WP_UnitTestCase {
 	 *
 	 * @dataProvider data_provider_sample_documents
 	 *
-	 * @param string                $document          Document.
-	 * @param string[]              $open_tags         Open tags.
+	 * @param string                $document                  Document.
+	 * @param string[]              $open_tags                 Open tags.
 	 * @param array<string, string> $xpath_breadcrumbs         XPaths mapped to their breadcrumbs.
 	 * @param string[]              $expected_triggered_errors Functions expected to call wp_trigger_error().
 	 */
