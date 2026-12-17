@@ -169,14 +169,16 @@ function dominant_color_get_dominant_color_data( int $attachment_id ) {
 	$dominant_color_data['dominant_color'] = $hex;
 
 	// LQIP generation.
-	require_once __DIR__ . '/lqip-generator.php';
+	if ( ! $has_transparency ) {
+		require_once __DIR__ . '/lqip-generator.php';
 
-	$grid = $editor->get_lqip_grid_values();
-	if ( ! is_wp_error( $grid ) ) {
-		try {
-			$dominant_color_data['lqip'] = dominant_color_lqip_generate( $rgb, $grid );
-		} catch ( \UnexpectedValueException $e ) {
-			wp_trigger_error( 'dominant_color_lqip_generate', $e->getMessage() );
+		$grid = $editor->get_lqip_grid_values( $has_transparency );
+		if ( ! is_wp_error( $grid ) ) {
+			try {
+				$dominant_color_data['lqip'] = dominant_color_lqip_generate( $rgb, $grid );
+			} catch ( \UnexpectedValueException $e ) {
+				wp_trigger_error( 'dominant_color_lqip_generate', $e->getMessage() );
+			}
 		}
 	}
 

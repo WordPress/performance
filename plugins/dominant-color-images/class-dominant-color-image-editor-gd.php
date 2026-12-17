@@ -235,13 +235,16 @@ class Dominant_Color_Image_Editor_GD extends WP_Image_Editor_GD {
 	 *
 	 * @since n.e.x.t
 	 *
+	 * @param bool|null $has_transparency Whether the image has transparency. If null, it is determined.
 	 * @return array<int, array{r: int, g: int, b: int}>|WP_Error 6 grid cells as ['r'=>R, 'g'=>G, 'b'=>B], or WP_Error on failure.
 	 */
-	public function get_lqip_grid_values() {
+	public function get_lqip_grid_values( ?bool $has_transparency = null ) {
 
 		// Skip LQIP generation for images with transparency (the gradient
 		// placeholder would show through transparent areas).
-		$has_transparency = $this->has_transparency();
+		if ( null === $has_transparency ) {
+			$has_transparency = $this->has_transparency();
+		}
 		if ( is_wp_error( $has_transparency ) || $has_transparency ) {
 			return new WP_Error( 'image_editor_lqip_grid_error', __( 'LQIP grid values detection failed.', 'dominant-color-images' ) );
 		}
