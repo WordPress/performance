@@ -2500,16 +2500,16 @@
         },
         {
             "name": "wp-phpunit/wp-phpunit",
-            "version": "7.1.5",
+            "version": "7.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/wp-phpunit/wp-phpunit.git",
-                "reference": "797edc710afc958854852d859c93d9aa1de6447d"
+                "reference": "391d67af3d37b20a9682636f6f7ac598a0b43a7f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/wp-phpunit/wp-phpunit/zipball/797edc710afc958854852d859c93d9aa1de6447d",
-                "reference": "797edc710afc958854852d859c93d9aa1de6447d",
+                "url": "https://api.github.com/repos/wp-phpunit/wp-phpunit/zipball/391d67af3d37b20a9682636f6f7ac598a0b43a7f",
+                "reference": "391d67af3d37b20a9682636f6f7ac598a0b43a7f",
                 "shasum": ""
             },
             "type": "library",
@@ -2544,7 +2544,7 @@
                 "issues": "https://github.com/wp-phpunit/issues",
                 "source": "https://github.com/wp-phpunit/wp-phpunit"
             },
-            "time": "2026-08-20T00:59:59+00:00"
+            "time": "2026-12-08T23:01:31+00:00"
         },
         {
             "name": "yoast/phpunit-polyfills",
