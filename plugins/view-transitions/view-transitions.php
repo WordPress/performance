@@ -36,5 +36,6 @@ require_once __DIR__ . '/includes/class-plvt-view-transition-animation-registry.
 require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/includes/theme.php';
 require_once __DIR__ . '/includes/settings.php';
+require_once __DIR__ . '/includes/abilities.php';
 require_once __DIR__ . '/hooks.php';
 // @codeCoverageIgnoreEnd
