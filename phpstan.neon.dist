@@ -122,9 +122,6 @@ parameters:
 			identifier: method.nonObject
 			path: */tests/*
 		-
-			identifier: cast.string
-			path: */tests/*
-		-
 			identifier: staticMethod.dynamicCall
 			path: */tests/*
 		-
