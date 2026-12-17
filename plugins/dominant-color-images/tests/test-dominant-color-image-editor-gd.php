@@ -169,4 +169,175 @@ class Test_Dominant_Color_Image_Editor_GD extends TestCase {
 
 		$this->assertTrue( $result );
 	}
+
+	/**
+	 * @covers ::get_dominant_color_rgb
+	 */
+	public function test_get_dominant_color_rgb_large_image(): void {
+		$im  = imagecreatetruecolor( 301, 301 );
+		$red = imagecolorallocate( $im, 255, 0, 0 );
+		imagefill( $im, 0, 0, $red );
+
+		$editor     = new Dominant_Color_Image_Editor_GD( null );
+		$reflection = new ReflectionClass( $editor );
+		$property   = $reflection->getProperty( 'image' );
+		$property->setAccessible( true );
+		$property->setValue( $editor, $im );
+
+		$result = $editor->get_dominant_color_rgb();
+
+		$this->assertSame(
+			array(
+				'r' => 255,
+				'g' => 0,
+				'b' => 0,
+			),
+			$result
+		);
+	}
+
+	/**
+	 * @covers ::get_dominant_color_rgb
+	 */
+	public function test_get_dominant_color_rgb_palette_image(): void {
+		$im    = imagecreate( 2, 2 );
+		$green = imagecolorallocate( $im, 0, 255, 0 );
+		imagefill( $im, 0, 0, $green );
+
+		$editor     = new Dominant_Color_Image_Editor_GD( null );
+		$reflection = new ReflectionClass( $editor );
+		$property   = $reflection->getProperty( 'image' );
+		$property->setAccessible( true );
+		$property->setValue( $editor, $im );
+
+		$result = $editor->get_dominant_color_rgb();
+
+		$this->assertSame(
+			array(
+				'r' => 0,
+				'g' => 255,
+				'b' => 0,
+			),
+			$result
+		);
+	}
+
+	/**
+	 * @covers ::get_dominant_color_rgb
+	 */
+	public function test_get_dominant_color_rgb_transparent_pixels_fallback(): void {
+		$im          = imagecreatetruecolor( 1, 1 );
+		$alpha_color = imagecolorallocatealpha( $im, 255, 0, 0, 64 );
+		imagefill( $im, 0, 0, $alpha_color );
+
+		$editor     = new Dominant_Color_Image_Editor_GD( null );
+		$reflection = new ReflectionClass( $editor );
+		$property   = $reflection->getProperty( 'image' );
+		$property->setAccessible( true );
+		$property->setValue( $editor, $im );
+
+		$result = $editor->get_dominant_color_rgb();
+
+		$this->assertSame(
+			array(
+				'r' => 255,
+				'g' => 0,
+				'b' => 0,
+			),
+			$result
+		);
+	}
+
+	/**
+	 * @covers ::get_lqip_grid_values
+	 */
+	public function test_get_lqip_grid_values(): void {
+		$im     = imagecreatetruecolor( 3, 2 );
+		$colors = array(
+			imagecolorallocate( $im, 255, 0, 0 ),
+			imagecolorallocate( $im, 0, 255, 0 ),
+			imagecolorallocate( $im, 0, 0, 255 ),
+			imagecolorallocate( $im, 255, 255, 0 ),
+			imagecolorallocate( $im, 0, 255, 255 ),
+			imagecolorallocate( $im, 255, 0, 255 ),
+		);
+
+		$positions = array(
+			array( 0, 0 ),
+			array( 1, 0 ),
+			array( 2, 0 ),
+			array( 0, 1 ),
+			array( 1, 1 ),
+			array( 2, 1 ),
+		);
+
+		foreach ( $positions as $index => $position ) {
+			imagesetpixel( $im, $position[0], $position[1], $colors[ $index ] );
+		}
+
+		$editor     = new Dominant_Color_Image_Editor_GD( null );
+		$reflection = new ReflectionClass( $editor );
+		$property   = $reflection->getProperty( 'image' );
+		$property->setAccessible( true );
+		$property->setValue( $editor, $im );
+
+		$expected = array(
+			array(
+				'r' => 255,
+				'g' => 0,
+				'b' => 0,
+			),
+			array(
+				'r' => 0,
+				'g' => 255,
+				'b' => 0,
+			),
+			array(
+				'r' => 0,
+				'g' => 0,
+				'b' => 255,
+			),
+			array(
+				'r' => 255,
+				'g' => 255,
+				'b' => 0,
+			),
+			array(
+				'r' => 0,
+				'g' => 255,
+				'b' => 255,
+			),
+			array(
+				'r' => 255,
+				'g' => 0,
+				'b' => 255,
+			),
+		);
+
+		$this->assertSame( $expected, $editor->get_lqip_grid_values() );
+		$this->assertSame( $expected, $editor->get_lqip_grid_values( false ) );
+	}
+
+	/**
+	 * @covers ::get_lqip_grid_values
+	 */
+	public function test_get_lqip_grid_values_transparent_image(): void {
+		$im          = imagecreatetruecolor( 1, 1 );
+		$alpha_color = imagecolorallocatealpha( $im, 255, 0, 255, 64 );
+		imagefill( $im, 0, 0, $alpha_color );
+
+		$editor     = new Dominant_Color_Image_Editor_GD( null );
+		$reflection = new ReflectionClass( $editor );
+		$property   = $reflection->getProperty( 'image' );
+		$property->setAccessible( true );
+		$property->setValue( $editor, $im );
+
+		$result = $editor->get_lqip_grid_values();
+		$this->assertWPError( $result );
+		$this->assertSame( 'image_editor_lqip_grid_error', $result->get_error_code() );
+
+		$result_with_known_transparency = $editor->get_lqip_grid_values( true );
+		$this->assertWPError( $result_with_known_transparency );
+		$this->assertSame( 'image_editor_lqip_grid_error', $result_with_known_transparency->get_error_code() );
+	}
 }

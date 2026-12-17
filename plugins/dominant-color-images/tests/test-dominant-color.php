@@ -521,6 +521,7 @@ class Test_Dominant_Color extends TestCase {
 		$this->assertStringContainsString( 'data-has-transparency', $output );
 		$this->assertStringContainsString( '--dominant-color', $output );
 		$this->assertStringContainsString( '--lqip:', $output );
+		$this->assertStringContainsString( 'typeof data.lqip', $output );
 	}
 
 	/**
@@ -543,6 +544,29 @@ class Test_Dominant_Color extends TestCase {
 		$this->assertEquals( 'ff0000', $response['dominantColor'] );
 		$this->assertTrue( $response['hasTransparency'] );
 		$this->assertSame( 174772, $response['lqip'] );
+
+		$response_without_lqip = dominant_color_prepare_attachment_for_js( array(), $attachment, array( 'dominant_color' => 'ff0000' ) );
+		$this->assertArrayHasKey( 'lqip', $response_without_lqip );
+		$this->assertNull( $response_without_lqip['lqip'] );
+
+		$meta['lqip']            = 0;
+		$response_with_zero_lqip = dominant_color_prepare_attachment_for_js( array(), $attachment, $meta );
+		$this->assertSame( 0, $response_with_zero_lqip['lqip'] );
+	}
+
+	/**
+	 * @covers ::dominant_color_enqueue_lqip_css
+	 */
+	public function test_dominant_color_enqueue_lqip_css(): void {
+		dominant_color_enqueue_lqip_css();
+
+		$this->assertTrue( wp_style_is( 'dominant-color-lqip', 'registered' ) );
+		$this->assertTrue( wp_style_is( 'dominant-color-lqip', 'enqueued' ) );
+
+		$src = wp_styles()->registered['dominant-color-lqip']->src;
+		$this->assertIsString( $src );
+		$this->assertStringContainsString( '/assets/lqip', $src );
+		$this->assertStringEndsWith( '.css', $src );
 	}
 
 	/**

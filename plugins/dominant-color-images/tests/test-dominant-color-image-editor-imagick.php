@@ -215,4 +215,53 @@ class Test_Dominant_Color_Image_Editor_Imagick extends TestCase {
 
 		$this->assertTrue( $result );
 	}
+
+	/**
+	 * @covers ::get_lqip_grid_values
+	 */
+	public function test_get_lqip_grid_values(): void {
+		$imagick = new Imagick();
+		$imagick->newImage( 3, 2, new ImagickPixel( '#FF0000' ) );
+
+		$editor     = new Dominant_Color_Image_Editor_Imagick( null );
+		$reflection = new ReflectionClass( $editor );
+		$property   = $reflection->getProperty( 'image' );
+		$property->setAccessible( true );
+		$property->setValue( $editor, $imagick );
+
+		$expected = array_fill(
+			0,
+			6,
+			array(
+				'r' => 255,
+				'g' => 0,
+				'b' => 0,
+			)
+		);
+
+		$this->assertSame( $expected, $editor->get_lqip_grid_values() );
+		$this->assertSame( $expected, $editor->get_lqip_grid_values( false ) );
+	}
+
+	/**
+	 * @covers ::get_lqip_grid_values
+	 */
+	public function test_get_lqip_grid_values_transparent_image(): void {
+		$imagick = new Imagick();
+		$imagick->newImage( 1, 1, new ImagickPixel( 'rgba(255,0,255,0.5)' ) );
+
+		$editor     = new Dominant_Color_Image_Editor_Imagick( null );
+		$reflection = new ReflectionClass( $editor );
+		$property   = $reflection->getProperty( 'image' );
+		$property->setAccessible( true );
+		$property->setValue( $editor, $imagick );
+
+		$result = $editor->get_lqip_grid_values();
+		$this->assertWPError( $result );
+		$this->assertSame( 'image_editor_lqip_grid_error', $result->get_error_code() );
+
+		$result_with_known_transparency = $editor->get_lqip_grid_values( true );
+		$this->assertWPError( $result_with_known_transparency );
+		$this->assertSame( 'image_editor_lqip_grid_error', $result_with_known_transparency->get_error_code() );
+	}
 }
