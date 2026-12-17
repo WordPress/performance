@@ -15,6 +15,7 @@
  * @todo What are the other inspection IDs which can turn off inspections for the other irrelevant warnings? Remaining is "The tag is marked as deprecated."
  */
 class Test_OD_HTML_Tag_Processor extends WP_UnitTestCase {
+	use Optimization_Detective_Test_Helpers;
 
 	/**
 	 * Data provider.
@@ -67,7 +68,7 @@ class Test_OD_HTML_Tag_Processor extends WP_UnitTestCase {
 				),
 			),
 			'foreign-elements'                       => array(
-				'document'          => '
+				'document'                  => '
 					<html>
 						<head></head>
 						<body>
@@ -92,8 +93,8 @@ class Test_OD_HTML_Tag_Processor extends WP_UnitTestCase {
 						</body>
 					</html>
 				',
-				'open_tags'         => array( 'HTML', 'HEAD', 'BODY', 'DIV', 'SVG', 'G', 'PATH', 'CIRCLE', 'G', 'RECT', 'MATH', 'MN', 'MSPACE', 'MN', 'MAIN', 'FOOTER', 'SCRIPT' ),
-				'xpath_breadcrumbs' => array(
+				'open_tags'                 => array( 'HTML', 'HEAD', 'BODY', 'DIV', 'SVG', 'G', 'PATH', 'CIRCLE', 'G', 'RECT', 'MATH', 'MN', 'MSPACE', 'MN', 'MAIN', 'FOOTER', 'SCRIPT' ),
+				'xpath_breadcrumbs'         => array(
 					'/HTML'                        => array( 'HTML' ),
 					'/HTML/HEAD'                   => array( 'HTML', 'HEAD' ),
 					'/HTML/BODY'                   => array( 'HTML', 'BODY' ),
@@ -112,6 +113,7 @@ class Test_OD_HTML_Tag_Processor extends WP_UnitTestCase {
 					'/HTML/BODY/DIV[@id=\'page\']/*[3][self::MAIN]/*[1][self::FOOTER]' => array( 'HTML', 'BODY', 'DIV', 'MAIN', 'FOOTER' ), // The self-closing <main /> has no effect in HTML, so it is expected that FOOTER would be parsed as a child of MAIN.
 					'/HTML/BODY/DIV[@id=\'page\']/*[4][self::SCRIPT]' => array( 'HTML', 'BODY', 'DIV', 'SCRIPT' ), // TODO: This is not correct, as the breadcrumbs should be `array( 'HTML', 'BODY', 'SCRIPT' )`. This would be handled automatically by WP_HTML_Processor. See <https://github.com/WordPress/performance/pull/1546>.
 				),
+				'expected_triggered_errors' => array( 'OD_HTML_Tag_Processor::next_token' ),
 			),
 			'closing-void-tag'                       => array(
 				'document'          => '
@@ -138,7 +140,7 @@ class Test_OD_HTML_Tag_Processor extends WP_UnitTestCase {
 				),
 			),
 			'void-tags'                              => array(
-				'document'          => '
+				'document'                  => '
 					<html>
 						<head></head>
 						<body>
@@ -170,8 +172,8 @@ class Test_OD_HTML_Tag_Processor extends WP_UnitTestCase {
 						</body>
 					</html>
 				',
-				'open_tags'         => array( 'HTML', 'HEAD', 'BODY', 'DIV', 'AREA', 'BASE', 'BASEFONT', 'BGSOUND', 'BR', 'COL', 'EMBED', 'FRAME', 'HR', 'IMG', 'INPUT', 'KEYGEN', 'LINK', 'META', 'PARAM', 'SOURCE', 'TRACK', 'WBR', 'DIV', 'SPAN', 'EM' ),
-				'xpath_breadcrumbs' => array(
+				'open_tags'                 => array( 'HTML', 'HEAD', 'BODY', 'DIV', 'AREA', 'BASE', 'BASEFONT', 'BGSOUND', 'BR', 'COL', 'EMBED', 'FRAME', 'HR', 'IMG', 'INPUT', 'KEYGEN', 'LINK', 'META', 'PARAM', 'SOURCE', 'TRACK', 'WBR', 'DIV', 'SPAN', 'EM' ),
+				'xpath_breadcrumbs'         => array(
 					'/HTML'                        => array( 'HTML' ),
 					'/HTML/HEAD'                   => array( 'HTML', 'HEAD' ),
 					'/HTML/BODY'                   => array( 'HTML', 'BODY' ),
@@ -198,6 +200,7 @@ class Test_OD_HTML_Tag_Processor extends WP_UnitTestCase {
 					'/HTML/BODY/DIV[@id=\'page\']/*[19][self::DIV]/*[1][self::SPAN]' => array( 'HTML', 'BODY', 'DIV', 'DIV', 'SPAN' ),
 					'/HTML/BODY/DIV[@id=\'page\']/*[19][self::DIV]/*[1][self::SPAN]/*[1][self::EM]' => array( 'HTML', 'BODY', 'DIV', 'DIV', 'SPAN', 'EM' ),
 				),
+				'expected_triggered_errors' => array( 'OD_HTML_Tag_Processor::next_token' ),
 			),
 			'optional-closing-p'                     => array(
 				'document'          => '
@@ -496,11 +499,15 @@ class Test_OD_HTML_Tag_Processor extends WP_UnitTestCase {
 	 *
 	 * @dataProvider data_provider_sample_documents
 	 *
-	 * @param string                $document          Document.
-	 * @param string[]              $open_tags         Open tags.
-	 * @param array<string, string> $xpath_breadcrumbs XPaths mapped to their breadcrumbs.
+	 * @param string                $document                  Document.
+	 * @param string[]              $open_tags                 Open tags.
+	 * @param array<string, string> $xpath_breadcrumbs         XPaths mapped to their breadcrumbs.
+	 * @param string[]              $expected_triggered_errors Functions expected to call wp_trigger_error().
 	 */
-	public function test_next_tag_and_get_xpath( string $document, array $open_tags, array $xpath_breadcrumbs ): void {
+	public function test_next_tag_and_get_xpath( string $document, array $open_tags, array $xpath_breadcrumbs, array $expected_triggered_errors = array() ): void {
+		foreach ( $expected_triggered_errors as $function_name ) {
+			$this->set_expected_triggered_error( $function_name );
+		}
 		$p = new OD_HTML_Tag_Processor( $document );
 		$this->assertSame( '', $p->get_xpath(), 'Expected empty XPath since iteration has not started.' );
 		$actual_open_tags                 = array();
@@ -583,6 +590,7 @@ class Test_OD_HTML_Tag_Processor extends WP_UnitTestCase {
 	 * @covers ::next_tag
 	 */
 	public function test_next_tag_without_query(): void {
+		$this->set_expected_triggered_error( 'OD_HTML_Tag_Processor::next_tag' );
 		$html = '
 			<!DOCTYPE html>
 			<html>
@@ -769,6 +777,7 @@ class Test_OD_HTML_Tag_Processor extends WP_UnitTestCase {
 	 */
 	public function test_get_updated_html_when_out_of_bookmarks(): void {
 		$this->setExpectedIncorrectUsage( 'WP_HTML_Tag_Processor::set_bookmark' );
+		$this->set_expected_triggered_error( 'OD_HTML_Tag_Processor::get_updated_html' );
 		$html      = '
 			<html>
 				<head>
@@ -953,6 +962,7 @@ class Test_OD_HTML_Tag_Processor extends WP_UnitTestCase {
 		$processor->release_bookmark( 'FIGURE' );
 		$this->assertFalse( $processor->has_bookmark( 'FIGURE' ) );
 
+		$this->set_expected_triggered_error( 'OD_HTML_Tag_Processor::release_bookmark' );
 		$this->assertFalse( $processor->release_bookmark( 'optimization_detective_end_of_head' ) );
 		$this->assertFalse( $processor->release_bookmark( 'optimization_detective_end_of_body' ) );
 
