@@ -178,9 +178,9 @@ class Dominant_Color_Image_Editor_Imagick extends WP_Image_Editor_Imagick {
 				$pixel    = $small->getImagePixelColor( $pos[0], $pos[1] );
 				$color    = $pixel->getColor();
 				$values[] = array(
-					'r' => $color['r'],
-					'g' => $color['g'],
-					'b' => $color['b'],
+					'r' => (int) $color['r'],
+					'g' => (int) $color['g'],
+					'b' => (int) $color['b'],
 				);
 			}
 
