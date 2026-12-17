@@ -278,7 +278,7 @@ function dominant_color_admin_script(): void {
 				replaced += ' data-dominant-color="{{ data.dominantColor }}"';
 				replaced += ' data-has-transparency="{{ data.hasTransparency }}"';
 				let hasStyleAttr = false;
-				const lqipStyle   = "{{ data.lqip ? '--lqip:' + data.lqip + '; ' : '' }}";
+				const lqipStyle   = "{{ typeof data.lqip === 'number' ? '--lqip:' + data.lqip + '; ' : '' }}";
 				const colorStyle  = lqipStyle + "{{ data.dominantColor ? '--dominant-color: #' + data.dominantColor + ';' : '' }}";
 				replaced = replaced.replace( /\sstyle="/, ( styleMatch ) => {
 					hasStyleAttr = true;
@@ -330,7 +330,7 @@ function dominant_color_prepare_attachment_for_js( $response, WP_Post $attachmen
 		$response['hasTransparency'] = (bool) $meta['has_transparency'];
 	}
 
-	$response['lqip'] = 0;
+	$response['lqip'] = null;
 	if ( isset( $meta['lqip'] ) && is_int( $meta['lqip'] ) ) {
 		$response['lqip'] = $meta['lqip'];
 	}
