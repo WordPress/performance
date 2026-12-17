@@ -968,13 +968,30 @@ class Test_Image_Prioritizer_Helper extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Test image_prioritizer_get_video_lazy_load_script.
+	 * Test that the deprecated image_prioritizer_get_video_lazy_load_script() is a no-op.
 	 *
+	 * @expectedDeprecated image_prioritizer_get_video_lazy_load_script
 	 * @covers ::image_prioritizer_get_video_lazy_load_script
-	 * @covers ::image_prioritizer_get_asset_path
 	 */
-	public function test_image_prioritizer_get_video_lazy_load_script(): void {
-		$this->assertStringContainsString( 'new IntersectionObserver', image_prioritizer_get_video_lazy_load_script() );
+	public function test_image_prioritizer_get_video_lazy_load_script_is_deprecated(): void {
+		// @phpstan-ignore function.deprecated (Intentionally exercising the deprecated shim.)
+		$this->assertSame( '', image_prioritizer_get_video_lazy_load_script() );
+	}
+
+	/**
+	 * Test that the deprecated members of Image_Prioritizer_Video_Tag_Visitor remain defined.
+	 *
+	 * @coversNothing
+	 */
+	public function test_video_tag_visitor_deprecated_members_remain(): void {
+		$reflection = new ReflectionClass( Image_Prioritizer_Video_Tag_Visitor::class );
+
+		$this->assertSame( 'od-lazy-video', $reflection->getConstant( 'LAZY_VIDEO_CLASS_NAME' ) );
+
+		$this->assertTrue( $reflection->hasProperty( 'added_lazy_script' ) );
+		$property = $reflection->getProperty( 'added_lazy_script' );
+		$this->assertTrue( $property->isProtected() );
+		$this->assertFalse( $reflection->getDefaultProperties()['added_lazy_script'] );
 	}
 
 	/**
