@@ -9,7 +9,7 @@
  *  - 6 relative-lightness values (2 bits each) for a 3×2 cell grid
  *  - A base OKLab color (2-bit L, 3-bit a, 3-bit b)
  *
- * The encoded integer is valid in the range [-999999, 999999] for use
+ * The encoded integer is valid in the range [-524288, 524287] for use
  * as a CSS custom property.
  *
  * Algorithm ported from https://github.com/Kalabasa/leanrada.com/blob/bca158ebdc8488364ecac923413ca40b2326826d/main/site/common.css#L140-L337
@@ -31,6 +31,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * The grid pixels are in left-to-right, top-to-bottom order.
  * The RGB values are converted to OKLab internally.
+ *
+ * @since n.e.x.t
  *
  * @param array{r: int, g: int, b: int}             $rgb     Base / dominant colour as ['r' => R, 'g' => G, 'b' => B] (0-255).
  * @param array<int, array{r: int, g: int, b: int}> $grid_rgb 6 grid cell colours as ['r'=>R, 'g'=>G, 'b'=>B].
@@ -87,6 +89,8 @@ function dominant_color_lqip_generate( array $rgb, array $grid_rgb ): int {
  * Applies proper sRGB gamma linearisation before the colour-space
  * conversion.
  *
+ * @since n.e.x.t
+ *
  * @param int $r Red channel [0-255].
  * @param int $g Green channel [0-255].
  * @param int $b Blue channel [0-255].
@@ -123,6 +127,8 @@ function dominant_color_lqip_rgb_to_oklab( int $r, int $g, int $b ): array {
 /**
  * Decode packed bits back to OKLab values.
  *
+ * @since n.e.x.t
+ *
  * @param int $ll  2-bit lightness index [0-3].
  * @param int $aaa 3-bit a-axis index [0-7].
  * @param int $bbb 3-bit b-axis index [0-7].
@@ -139,8 +145,11 @@ function dominant_color_lqip_bits_to_lab( int $ll, int $aaa, int $bbb ): array {
 /**
  * Scale a chroma component for perceptual difference calculation.
  *
+ * @since n.e.x.t
+ *
  * @param float $x      The component value.
  * @param float $chroma The chroma (sqrt(a²+b²)) of the colour.
+ * @return float The scaled component.
  */
 function dominant_color_lqip_scale_component_for_diff( float $x, float $chroma ): float {
 	return $x / ( 1e-6 + $chroma ** 0.5 );
@@ -150,15 +159,17 @@ function dominant_color_lqip_scale_component_for_diff( float $x, float $chroma )
  * Brute-force search for the 8-bit (2+3+3) combination that best
  * approximates the given OKLab target colour.
  *
+ * @since n.e.x.t
+ *
  * @param float $target_l Target L channel.
  * @param float $target_a Target a channel.
  * @param float $target_b Target b channel.
  * @return array{ll: int, aaa: int, bbb: int}
  */
 function dominant_color_lqip_find_oklab_bits( float $target_l, float $target_a, float $target_b ): array {
-	$target_chroma       = hypot( $target_a, $target_b );
-	$scaled_target_a     = dominant_color_lqip_scale_component_for_diff( $target_a, $target_chroma );
-		$scaled_target_b = dominant_color_lqip_scale_component_for_diff( $target_b, $target_chroma );
+	$target_chroma   = hypot( $target_a, $target_b );
+	$scaled_target_a = dominant_color_lqip_scale_component_for_diff( $target_a, $target_chroma );
+	$scaled_target_b = dominant_color_lqip_scale_component_for_diff( $target_b, $target_chroma );
 
 	$best_bits = array( 0, 0, 0 );
 	$best_diff = INF;
@@ -171,8 +182,8 @@ function dominant_color_lqip_find_oklab_bits( float $target_l, float $target_a, 
 
 				$gray_penalty = ( 4 === $aaa && 3 === $bbb ) ? 0.04 : 0.0;
 
-				$scaled_a     = dominant_color_lqip_scale_component_for_diff( $lab['a'], $chroma );
-					$scaled_b = dominant_color_lqip_scale_component_for_diff( $lab['b'], $chroma );
+				$scaled_a = dominant_color_lqip_scale_component_for_diff( $lab['a'], $chroma );
+				$scaled_b = dominant_color_lqip_scale_component_for_diff( $lab['b'], $chroma );
 
 				$diff = $gray_penalty + sqrt(
 					( $lab['L'] - $target_l ) ** 2 +
