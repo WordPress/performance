@@ -104,7 +104,7 @@ function auto_sizes_filter_image_tag( $content, array $parsed_block, WP_Block $b
 		 */
 		$filter = static function ( $sizes, $size ) use ( $block ) {
 			$id                       = isset( $block->attributes['id'] ) ? (int) $block->attributes['id'] : 0;
-			$alignment                = $block->attributes['align'] ?? '';
+			$alignment                = (string) ( $block->attributes['align'] ?? '' );
 			$width                    = 0;
 			$max_alignment            = $block->context['max_alignment'] ?? '';
 			$container_relative_width = $block->context['container_relative_width'] ?? 1.0;
@@ -376,7 +376,7 @@ function auto_sizes_filter_render_block_context( array $context, array $block, ?
 
 	if ( in_array( $block['blockName'], $provider_blocks, true ) ) {
 		// Normalize default alignment values.
-		$alignment = isset( $block['attrs']['align'] ) && '' !== $block['attrs']['align'] ? $block['attrs']['align'] : 'default';
+		$alignment = isset( $block['attrs']['align'] ) && '' !== $block['attrs']['align'] ? (string) $block['attrs']['align'] : 'default';
 		// Use the defined constant for constraints.
 		$constraints = AUTO_SIZES_CONSTRAINTS;
 
@@ -398,6 +398,7 @@ function auto_sizes_filter_render_block_context( array $context, array $block, ?
 				'' !== $block['attrs']['width'] &&
 				( str_ends_with( (string) $block['attrs']['width'], '%' ) || is_numeric( $block['attrs']['width'] ) )
 			) {
+				// Note: In old versions of the Columns block, the percentage width may be a float. So the string cast is required.
 				$current_width = floatval( rtrim( (string) $block['attrs']['width'], '%' ) ) / 100;
 			} elseif ( isset( $parent_block->context['column_count'] ) && $parent_block->context['column_count'] ) {
 				// Default to equally divided width if not explicitly set or non-percentage units.

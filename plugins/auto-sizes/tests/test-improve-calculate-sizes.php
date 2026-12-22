@@ -1335,6 +1335,28 @@ class Tests_Improve_Calculate_Sizes extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that a column width stored as a number, as in old versions of the Columns block, is handled.
+	 *
+	 * @covers ::auto_sizes_filter_render_block_context
+	 */
+	public function test_image_block_in_column_with_numeric_width(): void {
+		$block_content = '<!-- wp:columns -->
+			<div class="wp-block-columns"><!-- wp:column {"width":66.66} -->
+			<div class="wp-block-column" style="flex-basis:66.66%">
+			' . $this->get_image_block_markup( self::$image_id, 'large' ) . '
+			</div>
+			<!-- /wp:column -->
+			<!-- wp:column {"width":33.33} -->
+			<div class="wp-block-column" style="flex-basis:33.33%"></div>
+			<!-- /wp:column --></div>
+			<!-- /wp:columns -->';
+
+		$result = apply_filters( 'the_content', $block_content );
+
+		$this->assertStringContainsString( 'sizes="(max-width: 413px) 100vw, 413px" ', $result );
+	}
+
+	/**
 	 * Verifies that the post featured image block does not render when no featured image is set for the post.
 	 */
 	public function test_post_featured_image_block_without_featured_image(): void {
@@ -1818,12 +1840,12 @@ class Tests_Improve_Calculate_Sizes extends WP_UnitTestCase {
 	/**
 	 * Helper to generate image block markup.
 	 *
-	 * @param int    $attachment_id Attachment ID.
-	 * @param string $size          Optional. Image size. Default 'full'.
-	 * @param string $align         Optional. Image alignment. Default null.
+	 * @param int         $attachment_id Attachment ID.
+	 * @param string      $size          Optional. Image size. Default 'full'.
+	 * @param string|null $align         Optional. Image alignment. Default null.
 	 * @return string Image block markup.
 	 */
-	public function get_image_block_markup( int $attachment_id, string $size = 'full', string $align = null ): string {
+	public function get_image_block_markup( int $attachment_id, string $size = 'full', ?string $align = null ): string {
 		$image_url = wp_get_attachment_image_url( $attachment_id, $size );
 
 		$atts = array(
