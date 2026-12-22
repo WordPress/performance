@@ -55,7 +55,7 @@ add_filter( 'wp_generate_attachment_metadata', 'dominant_color_metadata', 10, 2 
  *
  * @param array<string, mixed>|mixed $attr       Attributes for the image markup.
  * @param WP_Post|null               $attachment Image attachment post, or null if no post is found.
- * @return array{ 'data-has-transparency'?: string, class?: string, 'data-dominant-color'?: string, style?: string, ... } Attributes for the image markup.
+ * @return array{ 'data-has-transparency'?: string, class?: string, 'data-dominant-color'?: string, 'data-lqip'?: string, style?: string, ... } Attributes for the image markup.
  */
 function dominant_color_update_attachment_image_attributes( $attr, ?WP_Post $attachment ): array {
 	if ( ! is_array( $attr ) ) {
@@ -87,9 +87,9 @@ function dominant_color_update_attachment_image_attributes( $attr, ?WP_Post $att
 		$style_attribute             = isset( $attr['style'] ) && is_string( $attr['style'] ) ? $attr['style'] : '';
 		$style_attribute             = '--dominant-color: #' . $image_meta['dominant_color'] . ';' . $style_attribute;
 
-		// Append the LQIP custom property if available.
+		// Add the LQIP data attribute if available.
 		if ( isset( $image_meta['lqip'] ) && is_int( $image_meta['lqip'] ) ) {
-			$style_attribute = '--lqip:' . $image_meta['lqip'] . ';' . $style_attribute;
+			$attr['data-lqip'] = (string) $image_meta['lqip'];
 		}
 
 		$attr['style'] = $style_attribute;
@@ -130,7 +130,7 @@ function dominant_color_img_tag_add_dominant_color( $filtered_image, string $con
 	}
 
 	// Ensure to not run the logic below in case relevant attributes are already present.
-	if ( null !== $processor->get_attribute( 'data-dominant-color' ) || null !== $processor->get_attribute( 'data-has-transparency' ) ) {
+	if ( null !== $processor->get_attribute( 'data-dominant-color' ) || null !== $processor->get_attribute( 'data-has-transparency' ) || null !== $processor->get_attribute( 'data-lqip' ) ) {
 		return $filtered_image;
 	}
 
@@ -162,9 +162,9 @@ function dominant_color_img_tag_add_dominant_color( $filtered_image, string $con
 
 		$style_attribute = '--dominant-color: #' . $image_meta['dominant_color'] . '; ';
 
-		// Append the LQIP custom property if available.
+		// Add the LQIP data attribute if available.
 		if ( isset( $image_meta['lqip'] ) && is_int( $image_meta['lqip'] ) ) {
-			$style_attribute = '--lqip:' . $image_meta['lqip'] . '; ' . $style_attribute;
+			$processor->set_attribute( 'data-lqip', (string) $image_meta['lqip'] );
 		}
 
 		if ( null !== $processor->get_attribute( 'style' ) ) {
@@ -277,9 +277,9 @@ function dominant_color_admin_script(): void {
 				let replaced = match.replace( /\sclass="/, " class=\"{{ data.hasTransparency ? 'has-transparency' : 'not-transparent' }} " );
 				replaced += ' data-dominant-color="{{ data.dominantColor }}"';
 				replaced += ' data-has-transparency="{{ data.hasTransparency }}"';
+				replaced += "{{ typeof data.lqip === 'number' ? ' data-lqip=\"' + data.lqip + '\"' : '' }}";
 				let hasStyleAttr = false;
-				const lqipStyle   = "{{ typeof data.lqip === 'number' ? '--lqip:' + data.lqip + '; ' : '' }}";
-				const colorStyle  = lqipStyle + "{{ data.dominantColor ? '--dominant-color: #' + data.dominantColor + ';' : '' }}";
+				const colorStyle  = "{{ data.dominantColor ? '--dominant-color: #' + data.dominantColor + ';' : '' }}";
 				replaced = replaced.replace( /\sstyle="/, ( styleMatch ) => {
 					hasStyleAttr = true;
 					return styleMatch + colorStyle;

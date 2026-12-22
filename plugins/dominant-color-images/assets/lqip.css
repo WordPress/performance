@@ -1,30 +1,24 @@
 /**
  * CSS-only Low Quality Image Placeholder (LQIP)
  *
- * Elements with an inline --lqip custom property (e.g. style="--lqip:192900")
+ * Elements with a data-lqip attribute (e.g. data-lqip="192900")
  * automatically receive a multi-cell gradient background derived from the image's
  * six dominant color regions. The image itself sits on top once loaded, hiding
- * the placeholder.
+ * the placeholder. The attribute value is read with typed attr() as a number.
  *
  * Ported from https://github.com/Kalabasa/leanrada.com/blob/bca158ebdc8488364ecac923413ca40b2326826d/main/site/common.css#L140-L337
  */
 
-@property --lqip {
-	syntax: "<number>";
-	inherits: true;
-	initial-value: 0;
-}
-
-[style*="--lqip:"] {
-	--lqip-ca: mod(round(down, calc((var(--lqip) + 524288) / 262144), 1), 4);
-	--lqip-cb: mod(round(down, calc((var(--lqip) + 524288) / 65536), 1), 4);
-	--lqip-cc: mod(round(down, calc((var(--lqip) + 524288) / 16384), 1), 4);
-	--lqip-cd: mod(round(down, calc((var(--lqip) + 524288) / 4096), 1), 4);
-	--lqip-ce: mod(round(down, calc((var(--lqip) + 524288) / 1024), 1), 4);
-	--lqip-cf: mod(round(down, calc((var(--lqip) + 524288) / 256), 1), 4);
-	--lqip-ll: mod(round(down, calc((var(--lqip) + 524288) / 64), 1), 4);
-	--lqip-aaa: mod(round(down, calc((var(--lqip) + 524288) / 8), 1), 8);
-	--lqip-bbb: mod(calc(var(--lqip) + 524288), 8);
+[data-lqip] {
+	--lqip-ca: mod(round(down, calc((attr(data-lqip type(<number>), 0) + 524288) / 262144), 1), 4);
+	--lqip-cb: mod(round(down, calc((attr(data-lqip type(<number>), 0) + 524288) / 65536), 1), 4);
+	--lqip-cc: mod(round(down, calc((attr(data-lqip type(<number>), 0) + 524288) / 16384), 1), 4);
+	--lqip-cd: mod(round(down, calc((attr(data-lqip type(<number>), 0) + 524288) / 4096), 1), 4);
+	--lqip-ce: mod(round(down, calc((attr(data-lqip type(<number>), 0) + 524288) / 1024), 1), 4);
+	--lqip-cf: mod(round(down, calc((attr(data-lqip type(<number>), 0) + 524288) / 256), 1), 4);
+	--lqip-ll: mod(round(down, calc((attr(data-lqip type(<number>), 0) + 524288) / 64), 1), 4);
+	--lqip-aaa: mod(round(down, calc((attr(data-lqip type(<number>), 0) + 524288) / 8), 1), 8);
+	--lqip-bbb: mod(calc(attr(data-lqip type(<number>), 0) + 524288), 8);
 
 	--lqip-ca-clr: hsl(0 0% calc(var(--lqip-ca) / 3 * 100%));
 	--lqip-cb-clr: hsl(0 0% calc(var(--lqip-cb) / 3 * 100%));

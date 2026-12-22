@@ -159,9 +159,12 @@ class Test_Dominant_Color extends TestCase {
 		foreach ( $expected_color as $color ) {
 			if ( str_contains( $filtered_image_tags_added, $color ) ) {
 				if ( $expected_transparency ) {
+					$this->assertStringNotContainsString( 'data-lqip="', $filtered_image_tags_added );
 					$this->assertStringNotContainsString( '--lqip:', $filtered_image_tags_added );
 				} else {
-					$this->assertStringContainsString( '--lqip:' . $image_meta['lqip'] . '; --dominant-color: #' . $color . ';', $filtered_image_tags_added );
+					$this->assertStringContainsString( 'data-lqip="' . $image_meta['lqip'] . '"', $filtered_image_tags_added );
+					$this->assertStringContainsString( '--dominant-color: #' . $color . ';', $filtered_image_tags_added );
+					$this->assertStringNotContainsString( '--lqip:', $filtered_image_tags_added );
 				}
 				$this->assertStringContainsString( 'data-dominant-color="' . $color . '"', $filtered_image_tags_added );
 				break;
@@ -237,6 +240,8 @@ class Test_Dominant_Color extends TestCase {
 
 		$result = dominant_color_img_tag_add_dominant_color( $filtered_image, 'the_content', $attachment_id );
 		$this->assertStringContainsString( $expected, $result );
+		$this->assertStringContainsString( 'data-lqip="174772"', $result );
+		$this->assertStringNotContainsString( '--lqip:', $result );
 	}
 
 	/**
@@ -248,11 +253,11 @@ class Test_Dominant_Color extends TestCase {
 		return array(
 			'no existing inline styles' => array(
 				'filtered_image' => '<img src="%s" width="%d" height="%d" alt="" />',
-				'expected'       => '--lqip:174772; --dominant-color: #fe0000;',
+				'expected'       => '--dominant-color: #fe0000;',
 			),
 			'existing inline styles'    => array(
 				'filtered_image' => '<img style="color: #ffffff;" src="%s" width="%d" height="%d" alt="" />',
-				'expected'       => '--lqip:174772; --dominant-color: #fe0000; color: #ffffff',
+				'expected'       => '--dominant-color: #fe0000; color: #ffffff',
 			),
 		);
 	}
@@ -270,6 +275,8 @@ class Test_Dominant_Color extends TestCase {
 
 		$attachment_image = wp_get_attachment_image( $attachment_id, 'full', false, array( 'style' => $style_attr ) );
 		$this->assertStringContainsString( $expected, $attachment_image );
+		$this->assertStringContainsString( 'data-lqip="174772"', $attachment_image );
+		$this->assertStringNotContainsString( '--lqip:', $attachment_image );
 	}
 
 	/**
@@ -300,6 +307,7 @@ class Test_Dominant_Color extends TestCase {
 		$this->assertSame( $image_url, $processor->get_attribute( 'src' ) );
 		$this->assertNull( $processor->get_attribute( 'data-dominant-color' ) );
 		$this->assertNull( $processor->get_attribute( 'data-has-transparency' ) );
+		$this->assertNull( $processor->get_attribute( 'data-lqip' ) );
 
 		$attr = array( 'class' => 'foo' );
 		$this->assertSame( $attr, dominant_color_update_attachment_image_attributes( $attr, null ) );
@@ -314,15 +322,15 @@ class Test_Dominant_Color extends TestCase {
 		return array(
 			'no inline styles'                   => array(
 				'style_attr' => '',
-				'expected'   => '--lqip:174772;--dominant-color: #fe0000;',
+				'expected'   => '--dominant-color: #fe0000;',
 			),
 			'inline style with end semicolon'    => array(
 				'style_attr' => 'color: #ffffff;',
-				'expected'   => '--lqip:174772;--dominant-color: #fe0000;color: #ffffff;',
+				'expected'   => '--dominant-color: #fe0000;color: #ffffff;',
 			),
 			'inline style without end semicolon' => array(
 				'style_attr' => 'color: #ffffff',
-				'expected'   => '--lqip:174772;--dominant-color: #fe0000;color: #ffffff',
+				'expected'   => '--dominant-color: #fe0000;color: #ffffff',
 			),
 		);
 	}
@@ -520,7 +528,8 @@ class Test_Dominant_Color extends TestCase {
 		$this->assertStringContainsString( 'data-dominant-color', $output );
 		$this->assertStringContainsString( 'data-has-transparency', $output );
 		$this->assertStringContainsString( '--dominant-color', $output );
-		$this->assertStringContainsString( '--lqip:', $output );
+		$this->assertStringContainsString( 'data-lqip=', $output );
+		$this->assertStringNotContainsString( '--lqip:', $output );
 		$this->assertStringContainsString( 'typeof data.lqip', $output );
 	}
 
