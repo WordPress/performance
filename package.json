@@ -13,7 +13,7 @@
 	},
 	"devDependencies": {
 		"@octokit/rest": "^22.0.1",
-		"@playwright/test": "^1.65.2",
+		"@playwright/test": "^1.66.0",
 		"@types/lodash": "4.17.28",
 		"@types/node": "^20.19.43",
 		"@wordpress/e2e-test-utils-playwright": "3.4.0",
