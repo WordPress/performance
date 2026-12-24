@@ -70,7 +70,7 @@ jobs:
 
     steps:
       - name: Gather a list of contributors
-        uses: WordPress/props-bot-action@468557802e0524d1d2e010c127760a3f8afdca32 # trunk
+        uses: WordPress/props-bot-action@08533cbdc485c4b16b9403a8b7d2f7b8b8726521 # trunk
 
       - name: Remove the props-bot label
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
