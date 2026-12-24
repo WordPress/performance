@@ -80,6 +80,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		require_once __DIR__ . '/hooks.php';
 		require_once __DIR__ . '/settings.php';
+		require_once __DIR__ . '/abilities.php';
 	}
 );
 // @codeCoverageIgnoreEnd
