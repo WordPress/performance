@@ -38,6 +38,10 @@ function dominant_color_metadata( $metadata, int $attachment_id ): array {
 		if ( isset( $dominant_color_data['has_transparency'] ) ) {
 			$metadata['has_transparency'] = $dominant_color_data['has_transparency'];
 		}
+
+		if ( isset( $dominant_color_data['lqip'] ) ) {
+			$metadata['lqip'] = $dominant_color_data['lqip'];
+		}
 	}
 
 	return $metadata;
@@ -51,7 +55,7 @@ add_filter( 'wp_generate_attachment_metadata', 'dominant_color_metadata', 10, 2 
  *
  * @param array<string, mixed>|mixed $attr       Attributes for the image markup.
  * @param WP_Post|null               $attachment Image attachment post, or null if no post is found.
- * @return array{ 'data-has-transparency'?: string, class?: string, 'data-dominant-color'?: string, style?: string, ... } Attributes for the image markup.
+ * @return array{ 'data-has-transparency'?: string, class?: string, 'data-dominant-color'?: string, 'data-lqip'?: string, style?: string, ... } Attributes for the image markup.
  */
 function dominant_color_update_attachment_image_attributes( $attr, ?WP_Post $attachment ): array {
 	if ( ! is_array( $attr ) ) {
@@ -79,9 +83,16 @@ function dominant_color_update_attachment_image_attributes( $attr, ?WP_Post $att
 	}
 
 	if ( isset( $image_meta['dominant_color'] ) && is_string( $image_meta['dominant_color'] ) && '' !== $image_meta['dominant_color'] ) {
-		$attr['data-dominant-color'] = esc_attr( $image_meta['dominant_color'] );
+		$attr['data-dominant-color'] = $image_meta['dominant_color'];
 		$style_attribute             = isset( $attr['style'] ) && is_string( $attr['style'] ) ? $attr['style'] : '';
-		$attr['style']               = '--dominant-color: #' . esc_attr( $image_meta['dominant_color'] ) . ';' . $style_attribute;
+		$style_attribute             = '--dominant-color: #' . $image_meta['dominant_color'] . ';' . $style_attribute;
+
+		// Add the LQIP data attribute if available.
+		if ( isset( $image_meta['lqip'] ) && is_int( $image_meta['lqip'] ) ) {
+			$attr['data-lqip'] = (string) $image_meta['lqip'];
+		}
+
+		$attr['style'] = $style_attribute;
 	}
 
 	return $attr;
@@ -119,7 +130,7 @@ function dominant_color_img_tag_add_dominant_color( $filtered_image, string $con
 	}
 
 	// Ensure to not run the logic below in case relevant attributes are already present.
-	if ( null !== $processor->get_attribute( 'data-dominant-color' ) || null !== $processor->get_attribute( 'data-has-transparency' ) ) {
+	if ( null !== $processor->get_attribute( 'data-dominant-color' ) || null !== $processor->get_attribute( 'data-has-transparency' ) || null !== $processor->get_attribute( 'data-lqip' ) ) {
 		return $filtered_image;
 	}
 
@@ -150,6 +161,12 @@ function dominant_color_img_tag_add_dominant_color( $filtered_image, string $con
 		$processor->set_attribute( 'data-dominant-color', $image_meta['dominant_color'] );
 
 		$style_attribute = '--dominant-color: #' . $image_meta['dominant_color'] . '; ';
+
+		// Add the LQIP data attribute if available.
+		if ( isset( $image_meta['lqip'] ) && is_int( $image_meta['lqip'] ) ) {
+			$processor->set_attribute( 'data-lqip', (string) $image_meta['lqip'] );
+		}
+
 		if ( null !== $processor->get_attribute( 'style' ) ) {
 			$style_attribute .= $processor->get_attribute( 'style' );
 		}
@@ -181,6 +198,33 @@ function dominant_color_add_inline_style(): void {
 	wp_add_inline_style( $handle, $custom_css );
 }
 add_action( 'wp_enqueue_scripts', 'dominant_color_add_inline_style' );
+
+/**
+ * Enqueue the LQIP CSS stylesheet on the frontend.
+ *
+ * Loads the minified stylesheet unless SCRIPT_DEBUG is enabled, falling
+ * back to the unminified source when the minified file is unavailable.
+ *
+ * @since n.e.x.t
+ */
+function dominant_color_enqueue_lqip_css(): void {
+	$suffix   = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
+	$css_path = __DIR__ . '/assets/lqip' . $suffix . '.css';
+
+	if ( ! file_exists( $css_path ) ) {
+		$suffix   = '';
+		$css_path = __DIR__ . '/assets/lqip.css';
+
+		if ( ! file_exists( $css_path ) ) {
+			return;
+		}
+	}
+
+	$css_url = plugin_dir_url( __FILE__ ) . 'assets/lqip' . $suffix . '.css';
+
+	wp_enqueue_style( 'dominant-color-lqip', $css_url, array(), 'n.e.x.t' );
+}
+add_action( 'wp_enqueue_scripts', 'dominant_color_enqueue_lqip_css' );
 
 /**
  * Displays the HTML generator tag for the Image Placeholders plugin.
@@ -233,8 +277,9 @@ function dominant_color_admin_script(): void {
 				let replaced = match.replace( /\sclass="/, " class=\"{{ data.hasTransparency ? 'has-transparency' : 'not-transparent' }} " );
 				replaced += ' data-dominant-color="{{ data.dominantColor }}"';
 				replaced += ' data-has-transparency="{{ data.hasTransparency }}"';
+				replaced += "{{ typeof data.lqip === 'number' ? ' data-lqip=\"' + data.lqip + '\"' : '' }}";
 				let hasStyleAttr = false;
-				const colorStyle = "{{ data.dominantColor ? '--dominant-color: #' + data.dominantColor + ';' : '' }}";
+				const colorStyle  = "{{ data.dominantColor ? '--dominant-color: #' + data.dominantColor + ';' : '' }}";
 				replaced = replaced.replace( /\sstyle="/, ( styleMatch ) => {
 					hasStyleAttr = true;
 					return styleMatch + colorStyle;
@@ -283,6 +328,11 @@ function dominant_color_prepare_attachment_for_js( $response, WP_Post $attachmen
 	$response['hasTransparency'] = '';
 	if ( isset( $meta['has_transparency'] ) ) {
 		$response['hasTransparency'] = (bool) $meta['has_transparency'];
+	}
+
+	$response['lqip'] = null;
+	if ( isset( $meta['lqip'] ) && is_int( $meta['lqip'] ) ) {
+		$response['lqip'] = $meta['lqip'];
 	}
 
 	return $response;
