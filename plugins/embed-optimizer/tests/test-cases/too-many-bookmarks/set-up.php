@@ -1,6 +1,7 @@
 <?php
 return static function ( Test_Embed_Optimizer_Optimization_Detective $test_case ): void {
 	$test_case->setExpectedIncorrectUsage( 'WP_HTML_Tag_Processor::set_bookmark' );
+	$test_case->set_expected_triggered_error( 'embed_optimizer_update_markup' );
 
 	$test_case->populate_url_metrics(
 		array(

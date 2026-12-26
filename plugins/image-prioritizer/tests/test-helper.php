@@ -804,7 +804,7 @@ class Test_Image_Prioritizer_Helper extends WP_UnitTestCase {
 
 		return array(
 			'invalid_external_bg_image'                 => array(
-				'set_up' => static function () use ( $get_sample_url_metric_data, $create_request, $bad_origin_data ): WP_REST_Request {
+				'set_up'                 => static function () use ( $get_sample_url_metric_data, $create_request, $bad_origin_data ): WP_REST_Request {
 					$url_metric_data = $get_sample_url_metric_data();
 
 					$url_metric_data['lcpElementExternalBackgroundImage'] = $bad_origin_data;
@@ -812,7 +812,7 @@ class Test_Image_Prioritizer_Helper extends WP_UnitTestCase {
 					$url_metric_data['viewport']['height'] = 20202;
 					return $create_request( $url_metric_data );
 				},
-				'assert' => function ( WP_REST_Request $request ): void {
+				'assert'                 => function ( WP_REST_Request $request ): void {
 					$this->assertArrayNotHasKey( 'lcpElementExternalBackgroundImage', $request );
 					$this->assertSame(
 						array(
@@ -822,6 +822,7 @@ class Test_Image_Prioritizer_Helper extends WP_UnitTestCase {
 						$request['viewport']
 					);
 				},
+				'expect_triggered_error' => true,
 			),
 
 			'valid_external_bg_image'                   => array(
@@ -885,7 +886,7 @@ class Test_Image_Prioritizer_Helper extends WP_UnitTestCase {
 			),
 
 			'invalid_external_bg_image_uppercase_route' => array(
-				'set_up' => static function () use ( $get_sample_url_metric_data, $create_request, $bad_origin_data ): WP_REST_Request {
+				'set_up'                 => static function () use ( $get_sample_url_metric_data, $create_request, $bad_origin_data ): WP_REST_Request {
 					$request = $create_request(
 						array_merge(
 							$get_sample_url_metric_data(),
@@ -895,13 +896,14 @@ class Test_Image_Prioritizer_Helper extends WP_UnitTestCase {
 					$request->set_route( str_replace( 'store', 'STORE', $request->get_route() ) );
 					return $request;
 				},
-				'assert' => function ( WP_REST_Request $request ): void {
+				'assert'                 => function ( WP_REST_Request $request ): void {
 					$this->assertArrayNotHasKey( 'lcpElementExternalBackgroundImage', $request );
 				},
+				'expect_triggered_error' => true,
 			),
 
 			'invalid_external_bg_image_trailing_newline_route' => array(
-				'set_up' => static function () use ( $get_sample_url_metric_data, $create_request, $bad_origin_data ): WP_REST_Request {
+				'set_up'                 => static function () use ( $get_sample_url_metric_data, $create_request, $bad_origin_data ): WP_REST_Request {
 					$request = $create_request(
 						array_merge(
 							$get_sample_url_metric_data(),
@@ -911,9 +913,10 @@ class Test_Image_Prioritizer_Helper extends WP_UnitTestCase {
 					$request->set_route( $request->get_route() . "\n" );
 					return $request;
 				},
-				'assert' => function ( WP_REST_Request $request ): void {
+				'assert'                 => function ( WP_REST_Request $request ): void {
 					$this->assertArrayNotHasKey( 'lcpElementExternalBackgroundImage', $request );
 				},
+				'expect_triggered_error' => true,
 			),
 
 			'not_store_post_request'                    => array(
@@ -956,8 +959,15 @@ class Test_Image_Prioritizer_Helper extends WP_UnitTestCase {
 	 *
 	 * @covers ::image_prioritizer_filter_rest_request_before_callbacks
 	 * @covers ::image_prioritizer_validate_background_image_url
+	 *
+	 * @param Closure $set_up                 Set up.
+	 * @param Closure $assert                 Assert.
+	 * @param bool    $expect_triggered_error Whether wp_trigger_error() is expected to be called.
 	 */
-	public function test_image_prioritizer_filter_rest_request_before_callbacks( Closure $set_up, Closure $assert ): void {
+	public function test_image_prioritizer_filter_rest_request_before_callbacks( Closure $set_up, Closure $assert, bool $expect_triggered_error = false ): void {
+		if ( $expect_triggered_error ) {
+			$this->set_expected_triggered_error( 'image_prioritizer_filter_rest_request_before_callbacks' );
+		}
 		$request           = $set_up();
 		$response          = new WP_REST_Response();
 		$handler           = array();

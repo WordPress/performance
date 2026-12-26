@@ -114,11 +114,11 @@ class Test_OD_Optimization extends WP_UnitTestCase {
 		echo $template_start;
 
 		// Attempt to flush the output, which will fail because the output buffer was opened without the flushable flag.
-		$this->assertFalse( ob_flush() );
+		$this->assertFalse( $this->ob_flush_expecting_failure() );
 
 		// This will also be sent into the filter.
 		echo $template_middle;
-		$this->assertFalse( ob_flush() );
+		$this->assertFalse( $this->ob_flush_expecting_failure() );
 		$this->assertSame( $initial_level + 2, ob_get_level() );
 
 		// Start a nested output buffer which will also end up getting sent into the filter.
@@ -142,6 +142,34 @@ class Test_OD_Optimization extends WP_UnitTestCase {
 			$buffer,
 			'Excepted return value of filter to be the resulting value for the buffer.'
 		);
+	}
+
+	/**
+	 * Calls ob_flush() on a buffer that is expected to not be flushable.
+	 *
+	 * PHP raises a "Failed to flush buffer" notice when ob_flush() fails. Only that notice is caught here, so any
+	 * other error raised during the call is still passed on and fails the test.
+	 *
+	 * @return bool Return value of ob_flush().
+	 */
+	private function ob_flush_expecting_failure(): bool {
+		$previous_handler = null;
+		$previous_handler = set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Only used in tests.
+			static function ( int $errno, string $errstr, string $errfile = '', int $errline = 0 ) use ( &$previous_handler ): bool {
+				if ( E_NOTICE === $errno && false !== stripos( $errstr, 'failed to flush buffer' ) ) {
+					return true;
+				}
+				if ( null === $previous_handler ) {
+					return false;
+				}
+				return (bool) call_user_func( $previous_handler, $errno, $errstr, $errfile, $errline );
+			}
+		);
+		try {
+			return ob_flush();
+		} finally {
+			restore_error_handler();
+		}
 	}
 
 	/**
