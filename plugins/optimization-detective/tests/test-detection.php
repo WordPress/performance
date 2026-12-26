@@ -326,4 +326,20 @@ class Test_OD_Detection extends WP_UnitTestCase {
 		$this->assertSame( $before_transition_post_status_count, did_action( 'transition_post_status' ) );
 		$this->assertSame( $before_save_post_count, did_action( 'save_post' ) );
 	}
+
+	/**
+	 * Test od_exclude_detection_scripts_from_delay().
+	 *
+	 * @covers ::od_exclude_detection_scripts_from_delay
+	 */
+	public function test_od_exclude_detection_scripts_from_delay(): void {
+		$this->assertSame(
+			array( 'jquery.min.js', 'optimization-detective/detect' ),
+			od_exclude_detection_scripts_from_delay( array( 'jquery.min.js' ) )
+		);
+		$this->assertSame(
+			array( 'optimization-detective/detect' ),
+			od_exclude_detection_scripts_from_delay( null )
+		);
+	}
 }

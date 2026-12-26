@@ -193,6 +193,28 @@ function od_get_detection_scripts( string $slug, OD_URL_Metric_Group_Collection 
 }
 
 /**
+ * Excludes the detection scripts from being delayed by optimization plugins.
+ *
+ * WP Rocket and Perfmatters can delay scripts until the user interacts with the page, which prevents URL Metrics from
+ * being collected. The pattern matches the source URL of the loader, which is printed inside the inline script module.
+ *
+ * @since n.e.x.t
+ * @access private
+ * @link https://docs.wp-rocket.me/article/1349-delay-javascript-execution
+ * @link https://perfmatters.io/docs/delay-javascript/
+ *
+ * @param string[]|mixed $exclusions Patterns for scripts which should not be delayed.
+ * @return mixed[] Patterns for scripts which should not be delayed.
+ */
+function od_exclude_detection_scripts_from_delay( $exclusions ): array {
+	if ( ! is_array( $exclusions ) ) {
+		$exclusions = array();
+	}
+	$exclusions[] = 'optimization-detective/detect';
+	return $exclusions;
+}
+
+/**
  * Registers the REST API endpoint for storing URL Metrics.
  *
  * @since 1.0.0
