@@ -73,3 +73,50 @@ function plsr_filter_speculation_rules_exclude_paths( $href_exclude_paths, strin
 	 */
 	return (array) apply_filters( 'plsr_speculation_rules_href_exclude_paths', $href_exclude_paths, $mode );
 }
+
+/**
+ * Excludes the WooCommerce cart and checkout pages from speculative loading.
+ *
+ * Their contents depend on the current cart and customer, so a page which was speculatively loaded before either one
+ * changed would be shown outdated.
+ *
+ * @since n.e.x.t
+ * @access private
+ *
+ * @param string[]|mixed $href_exclude_paths Paths for which speculative loading is disabled.
+ * @return mixed[] Paths for which speculative loading is disabled.
+ */
+function plsr_exclude_woocommerce_paths( $href_exclude_paths ): array {
+	if ( ! is_array( $href_exclude_paths ) ) {
+		$href_exclude_paths = array();
+	}
+
+	if ( ! function_exists( 'wc_get_page_id' ) || ! function_exists( 'wc_get_cart_url' ) || ! function_exists( 'wc_get_checkout_url' ) ) {
+		return $href_exclude_paths;
+	}
+
+	$home_path = trailingslashit( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) );
+	$page_urls = array(
+		'cart'     => wc_get_cart_url(),
+		'checkout' => wc_get_checkout_url(),
+	);
+	foreach ( $page_urls as $page => $url ) {
+		// Without an assigned page, or with plain permalinks, there is no path which identifies only this page.
+		if ( wc_get_page_id( $page ) <= 0 || null !== wp_parse_url( $url, PHP_URL_QUERY ) ) {
+			continue;
+		}
+
+		$path = (string) wp_parse_url( $url, PHP_URL_PATH );
+		if ( '' === $path ) {
+			continue;
+		}
+		$href_exclude_paths[] = $path;
+
+		// Also exclude sub-pages such as checkout endpoints, unless the page is the front page.
+		if ( trailingslashit( $path ) !== $home_path ) {
+			$href_exclude_paths[] = trailingslashit( $path ) . '*';
+		}
+	}
+
+	return $href_exclude_paths;
+}
