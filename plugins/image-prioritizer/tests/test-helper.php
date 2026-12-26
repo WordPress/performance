@@ -188,7 +188,6 @@ class Test_Image_Prioritizer_Helper extends WP_UnitTestCase {
 	 * @covers Image_Prioritizer_Img_Tag_Visitor::__invoke
 	 * @covers Image_Prioritizer_Img_Tag_Visitor::process_img
 	 * @covers Image_Prioritizer_Tag_Visitor::get_attribute_value
-	 * @covers Image_Prioritizer_Img_Tag_Visitor::sizes_attribute_includes_valid_auto
 	 *
 	 * @dataProvider data_provider_test_auto_sizes
 	 * @phpstan-param array{ xpath: string, isLCP: bool, intersectionRatio: int } $element_metrics
