@@ -38,6 +38,10 @@ function dominant_color_metadata( $metadata, int $attachment_id ): array {
 		if ( isset( $dominant_color_data['has_transparency'] ) ) {
 			$metadata['has_transparency'] = $dominant_color_data['has_transparency'];
 		}
+
+		if ( isset( $dominant_color_data['lqip'] ) ) {
+			$metadata['lqip'] = $dominant_color_data['lqip'];
+		}
 	}
 
 	return $metadata;
@@ -79,9 +83,16 @@ function dominant_color_update_attachment_image_attributes( $attr, ?WP_Post $att
 	}
 
 	if ( isset( $image_meta['dominant_color'] ) && is_string( $image_meta['dominant_color'] ) && '' !== $image_meta['dominant_color'] ) {
-		$attr['data-dominant-color'] = esc_attr( $image_meta['dominant_color'] );
+		$attr['data-dominant-color'] = $image_meta['dominant_color'];
 		$style_attribute             = isset( $attr['style'] ) && is_string( $attr['style'] ) ? $attr['style'] : '';
-		$attr['style']               = '--dominant-color: #' . esc_attr( $image_meta['dominant_color'] ) . ';' . $style_attribute;
+		$style_attribute             = '--dominant-color: #' . $image_meta['dominant_color'] . ';' . $style_attribute;
+
+		// Append the LQIP custom property if available.
+		if ( isset( $image_meta['lqip'] ) && is_int( $image_meta['lqip'] ) ) {
+			$style_attribute = '--lqip:' . $image_meta['lqip'] . ';' . $style_attribute;
+		}
+
+		$attr['style'] = $style_attribute;
 	}
 
 	return $attr;
@@ -150,6 +161,12 @@ function dominant_color_img_tag_add_dominant_color( $filtered_image, string $con
 		$processor->set_attribute( 'data-dominant-color', $image_meta['dominant_color'] );
 
 		$style_attribute = '--dominant-color: #' . $image_meta['dominant_color'] . '; ';
+
+		// Append the LQIP custom property if available.
+		if ( isset( $image_meta['lqip'] ) && is_int( $image_meta['lqip'] ) ) {
+			$style_attribute = '--lqip:' . $image_meta['lqip'] . '; ' . $style_attribute;
+		}
+
 		if ( null !== $processor->get_attribute( 'style' ) ) {
 			$style_attribute .= $processor->get_attribute( 'style' );
 		}
@@ -181,6 +198,33 @@ function dominant_color_add_inline_style(): void {
 	wp_add_inline_style( $handle, $custom_css );
 }
 add_action( 'wp_enqueue_scripts', 'dominant_color_add_inline_style' );
+
+/**
+ * Enqueue the LQIP CSS stylesheet on the frontend.
+ *
+ * Loads the minified stylesheet unless SCRIPT_DEBUG is enabled, falling
+ * back to the unminified source when the minified file is unavailable.
+ *
+ * @since n.e.x.t
+ */
+function dominant_color_enqueue_lqip_css(): void {
+	$suffix   = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
+	$css_path = __DIR__ . '/assets/lqip' . $suffix . '.css';
+
+	if ( ! file_exists( $css_path ) ) {
+		$suffix   = '';
+		$css_path = __DIR__ . '/assets/lqip.css';
+
+		if ( ! file_exists( $css_path ) ) {
+			return;
+		}
+	}
+
+	$css_url = plugin_dir_url( __FILE__ ) . 'assets/lqip' . $suffix . '.css';
+
+	wp_enqueue_style( 'dominant-color-lqip', $css_url, array(), 'n.e.x.t' );
+}
+add_action( 'wp_enqueue_scripts', 'dominant_color_enqueue_lqip_css' );
 
 /**
  * Displays the HTML generator tag for the Image Placeholders plugin.
@@ -234,7 +278,8 @@ function dominant_color_admin_script(): void {
 				replaced += ' data-dominant-color="{{ data.dominantColor }}"';
 				replaced += ' data-has-transparency="{{ data.hasTransparency }}"';
 				let hasStyleAttr = false;
-				const colorStyle = "{{ data.dominantColor ? '--dominant-color: #' + data.dominantColor + ';' : '' }}";
+				const lqipStyle   = "{{ typeof data.lqip === 'number' ? '--lqip:' + data.lqip + '; ' : '' }}";
+				const colorStyle  = lqipStyle + "{{ data.dominantColor ? '--dominant-color: #' + data.dominantColor + ';' : '' }}";
 				replaced = replaced.replace( /\sstyle="/, ( styleMatch ) => {
 					hasStyleAttr = true;
 					return styleMatch + colorStyle;
@@ -283,6 +328,11 @@ function dominant_color_prepare_attachment_for_js( $response, WP_Post $attachmen
 	$response['hasTransparency'] = '';
 	if ( isset( $meta['has_transparency'] ) ) {
 		$response['hasTransparency'] = (bool) $meta['has_transparency'];
+	}
+
+	$response['lqip'] = null;
+	if ( isset( $meta['lqip'] ) && is_int( $meta['lqip'] ) ) {
+		$response['lqip'] = $meta['lqip'];
 	}
 
 	return $response;
