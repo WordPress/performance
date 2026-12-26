@@ -74,6 +74,21 @@ class Test_Speculation_Rules_WooCommerce extends WP_UnitTestCase {
 	/**
 	 * @covers ::plsr_exclude_woocommerce_paths
 	 */
+	public function test_plsr_exclude_woocommerce_paths_with_invalid_input(): void {
+		$this->assertSame( array(), plsr_exclude_woocommerce_paths( null ) );
+	}
+
+	/**
+	 * @covers ::plsr_exclude_woocommerce_paths
+	 */
+	public function test_plsr_exclude_woocommerce_paths_with_url_lacking_path(): void {
+		$GLOBALS['plsr_test_wc_pages'] = array( 'cart' => 'https://example.com' );
+		$this->assertSame( array(), plsr_exclude_woocommerce_paths( array() ) );
+	}
+
+	/**
+	 * @covers ::plsr_exclude_woocommerce_paths
+	 */
 	public function test_plsr_exclude_woocommerce_paths_is_hooked(): void {
 		$this->assertSame( 10, has_filter( 'plsr_speculation_rules_href_exclude_paths', 'plsr_exclude_woocommerce_paths' ) );
 	}
