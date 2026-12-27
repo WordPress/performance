@@ -72,10 +72,10 @@ add_filter(
 	'wp_editor_set_quality',
 	static function ( $quality, $mime_type ) {
 		if ( 'image/webp' === $mime_type ) {
-			return 90;
+			return 60;
 		}
 		if ( 'image/avif' === $mime_type ) {
-			return 90;
+			return 60;
 		}
 		return $quality;
 	},
