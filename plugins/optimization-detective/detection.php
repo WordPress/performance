@@ -201,7 +201,9 @@ function od_get_detection_scripts( string $slug, OD_URL_Metric_Group_Collection 
  * @since n.e.x.t
  * @access private
  * @link https://docs.wp-rocket.me/article/1349-delay-javascript-execution
+ * @link https://github.com/wp-media/wp-rocket/blob/540f24715bb89c345fbfa3d88f1d21491b014ef3/inc/Engine/Optimization/DelayJS/HTML.php#L112-L119
  * @link https://perfmatters.io/docs/delay-javascript/
+ * @link https://perfmatters.io/docs/filters/#perfmatters_delay_js_exclusions
  *
  * @param string[]|mixed $exclusions Patterns for scripts which should not be delayed.
  * @return mixed[] Patterns for scripts which should not be delayed.
