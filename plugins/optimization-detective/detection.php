@@ -206,7 +206,7 @@ function od_get_detection_scripts( string $slug, OD_URL_Metric_Group_Collection 
  * @link https://perfmatters.io/docs/filters/#perfmatters_delay_js_exclusions
  *
  * @param string[]|mixed $exclusions Patterns for scripts which should not be delayed.
- * @return mixed[] Patterns for scripts which should not be delayed.
+ * @return non-empty-array<mixed> Patterns for scripts which should not be delayed (typically strings).
  */
 function od_exclude_detection_scripts_from_delay( $exclusions ): array {
 	if ( ! is_array( $exclusions ) ) {
