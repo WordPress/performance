@@ -229,7 +229,8 @@ function od_decompress_rest_request_body( $result, WP_REST_Server $server, WP_RE
 		$request->get_route() === '/' . OD_REST_URL_Metrics_Store_Endpoint::ROUTE_NAMESPACE . OD_REST_URL_Metrics_Store_Endpoint::ROUTE_BASE &&
 		'gzip' === $request->get_header( 'Content-Encoding' )
 	) {
-		$compressed_body = $request->get_body();
+		// The body is null when the request has none. An empty body then fails to decompress below.
+		$compressed_body = $request->get_body() ?? '';
 
 		/*
 		 * The limit for data sent via navigator.sendBeacon() is 64 KiB. This limit is checked in detect.js so that the
