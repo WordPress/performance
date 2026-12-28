@@ -172,4 +172,31 @@ class Test_WebP_Uploads_Settings extends TestCase {
 			array_keys( $wp_settings_fields['media']['perflab_modern_image_format_settings'] )
 		);
 	}
+
+	/**
+	 * @covers ::webp_uploads_register_media_settings_field
+	 * @covers ::webp_uploads_sanitize_image_quality
+	 */
+	public function test_webp_uploads_register_media_settings_field_registers_image_quality(): void {
+		webp_uploads_register_media_settings_field();
+
+		$settings = get_registered_settings();
+
+		$this->assertArrayHasKey( 'webp_uploads_image_quality', $settings );
+		$this->assertSame( 82, $settings['webp_uploads_image_quality']['default'] );
+		$this->assertSame( 100, sanitize_option( 'webp_uploads_image_quality', '500' ) );
+	}
+
+	/**
+	 * @covers ::webp_uploads_image_quality_callback
+	 */
+	public function test_webp_uploads_image_quality_callback_shows_saved_value(): void {
+		update_option( 'webp_uploads_image_quality', 95 );
+
+		$processor = new WP_HTML_Tag_Processor( get_echo( 'webp_uploads_image_quality_callback' ) );
+
+		$this->assertTrue( $processor->next_tag( 'INPUT' ) );
+		$this->assertSame( 'webp_uploads_image_quality', $processor->get_attribute( 'name' ) );
+		$this->assertSame( '95', $processor->get_attribute( 'value' ) );
+	}
 }
