@@ -41,4 +41,5 @@ webp_uploads_delete_plugin_option();
 function webp_uploads_delete_plugin_option(): void {
 	delete_option( 'perflab_generate_webp_and_jpeg' );
 	delete_option( 'perflab_generate_all_fallback_sizes' );
+	delete_option( 'webp_uploads_image_quality' );
 }

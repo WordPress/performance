@@ -45,6 +45,17 @@ function webp_uploads_register_media_settings_field(): void {
 		)
 	);
 
+	register_setting(
+		'media',
+		'webp_uploads_image_quality',
+		array(
+			'sanitize_callback' => 'webp_uploads_sanitize_image_quality',
+			'type'              => 'integer',
+			'default'           => 82,
+			'show_in_rest'      => false,
+		)
+	);
+
 	// Add a setting to generate fallback images in all sizes including custom sizes.
 	register_setting(
 		'media',
@@ -117,6 +128,19 @@ function webp_uploads_add_media_settings_fields(): void {
 	) {
 		return;
 	}
+
+	// Add the quality setting field.
+	add_settings_field(
+		'webp_uploads_image_quality',
+		__( 'WebP and AVIF quality', 'webp-uploads' ),
+		'webp_uploads_image_quality_callback',
+		'media',
+		'perflab_modern_image_format_settings',
+		array(
+			'label_for' => 'webp_uploads_image_quality',
+			'class'     => 'webp-uploads-image-quality',
+		)
+	);
 
 	// Add fallback image output settings field.
 	add_settings_field(
@@ -237,6 +261,18 @@ function webp_uploads_generate_avif_webp_setting_callback(): void {
 			<p><?php esc_html_e( 'WebP support can only be enabled by your hosting provider, so contact them for more information.', 'webp-uploads' ); ?></p>
 		</div>
 	<?php endif; ?>
+	<?php
+}
+
+/**
+ * Renders the settings field for the 'webp_uploads_image_quality' setting.
+ *
+ * @since n.e.x.t
+ */
+function webp_uploads_image_quality_callback(): void {
+	?>
+	<input type="number" class="small-text" id="webp_uploads_image_quality" name="webp_uploads_image_quality" min="1" max="100" step="1" value="<?php echo esc_attr( (string) webp_uploads_get_image_quality() ); ?>" aria-describedby="webp_uploads_image_quality_description">
+	<p class="description" id="webp_uploads_image_quality_description"><?php esc_html_e( 'From 1 to 100. Higher values keep more detail and produce larger files. Applies to images generated after the change.', 'webp-uploads' ); ?></p>
 	<?php
 }
 

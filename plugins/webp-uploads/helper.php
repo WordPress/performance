@@ -536,6 +536,33 @@ function webp_uploads_should_generate_all_fallback_sizes(): bool {
 }
 
 /**
+ * Sanitizes the image quality value.
+ *
+ * @since n.e.x.t
+ *
+ * @param mixed $quality Image quality.
+ * @return int<1, 100> Quality between 1 and 100, or the default of 82 if the value is not numeric.
+ */
+function webp_uploads_sanitize_image_quality( $quality ): int {
+	if ( ! is_numeric( $quality ) ) {
+		return 82;
+	}
+
+	return max( 1, min( 100, (int) $quality ) );
+}
+
+/**
+ * Gets the quality to use for WebP and AVIF images.
+ *
+ * @since n.e.x.t
+ *
+ * @return int<1, 100> Image quality.
+ */
+function webp_uploads_get_image_quality(): int {
+	return webp_uploads_sanitize_image_quality( get_option( 'webp_uploads_image_quality', 82 ) );
+}
+
+/**
  * Retrieves the image URL for a specified MIME type from the attachment metadata.
  *
  * This function attempts to locate an alternate image source URL in the
