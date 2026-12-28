@@ -243,7 +243,7 @@ final class OD_HTML_Tag_Processor extends WP_HTML_Tag_Processor {
 	 * @since 0.4.0
 	 * @since 1.0.0 Passing a $query is now allowed. TODO: In the final non-beta 1.0.0 release, also note that this will default to skipping tag closers.
 	 *
-	 * @param array{tag_name?: string|null, match_offset?: int|null, class_name?: string|null, tag_closers?: string|null}|null $query Query.
+	 * @param array{tag_name?: non-empty-string|null, match_offset?: int<1, max>|null, class_name?: non-empty-string|null, tag_closers?: 'visit'|'skip'|null}|non-empty-string|null $query Query.
 	 * @return bool Whether a tag was matched.
 	 */
 	public function next_tag( $query = null ): bool {
@@ -323,7 +323,7 @@ final class OD_HTML_Tag_Processor extends WP_HTML_Tag_Processor {
 		/**
 		 * Tag name.
 		 *
-		 * @var non-empty-string $tag_name
+		 * @var non-falsy-string $tag_name
 		 */
 
 		if ( $this->previous_tag_without_closer ) {

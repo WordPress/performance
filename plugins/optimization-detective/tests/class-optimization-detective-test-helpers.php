@@ -22,6 +22,88 @@ use PHPUnit\Framework\ExpectationFailedException;
 trait Optimization_Detective_Test_Helpers {
 
 	/**
+	 * Function names for which a call to wp_trigger_error() is expected in the current test.
+	 *
+	 * @var string[]
+	 */
+	private $expected_triggered_errors = array();
+
+	/**
+	 * Function names for which wp_trigger_error() was called with an expected error.
+	 *
+	 * @var string[]
+	 */
+	private $caught_triggered_errors = array();
+
+	/**
+	 * Whether the error handler for expected triggered errors has been added.
+	 *
+	 * @var bool
+	 */
+	private $is_triggered_error_handler_added = false;
+
+	/**
+	 * Declares that the current test is expected to call wp_trigger_error() for the given function.
+	 *
+	 * The WordPress test framework tracks _doing_it_wrong() calls via setExpectedIncorrectUsage(), but not
+	 * wp_trigger_error(), which raises a PHP error only when WP_DEBUG is enabled. This catches the expected
+	 * error so that the test can continue, and fails the test if the error is not raised.
+	 *
+	 * @param string $function_name Function name passed to wp_trigger_error(), for example `OD_HTML_Tag_Processor::next_token`.
+	 */
+	public function set_expected_triggered_error( string $function_name ): void {
+		$this->expected_triggered_errors[] = $function_name;
+		if ( $this->is_triggered_error_handler_added ) {
+			return;
+		}
+
+		$previous_handler = null;
+		$previous_handler = set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Only used in tests.
+			function ( int $errno, string $errstr, string $errfile = '', int $errline = 0 ) use ( &$previous_handler ): bool {
+				if ( 0 !== ( $errno & ( E_USER_NOTICE | E_USER_WARNING | E_USER_DEPRECATED ) ) ) {
+					foreach ( $this->expected_triggered_errors as $function_name ) {
+						if ( 0 === strpos( $errstr, $function_name . '(): ' ) ) {
+							$this->caught_triggered_errors[] = $function_name;
+							return true;
+						}
+					}
+				}
+				if ( null === $previous_handler ) {
+					return false;
+				}
+				return (bool) call_user_func( $previous_handler, $errno, $errstr, $errfile, $errline );
+			}
+		);
+		$this->is_triggered_error_handler_added = true;
+	}
+
+	/**
+	 * Removes the error handler and checks that each expected wp_trigger_error() call happened.
+	 *
+	 * @after
+	 */
+	public function check_expected_triggered_errors(): void {
+		$expected = $this->expected_triggered_errors;
+		$caught   = $this->caught_triggered_errors;
+		if ( $this->is_triggered_error_handler_added ) {
+			restore_error_handler();
+		}
+		$this->expected_triggered_errors        = array();
+		$this->caught_triggered_errors          = array();
+		$this->is_triggered_error_handler_added = false;
+
+		// Without WP_DEBUG, wp_trigger_error() does not raise an error, so there is nothing to check.
+		if ( ! WP_DEBUG ) {
+			return;
+		}
+
+		$missing = array_values( array_unique( array_diff( $expected, $caught ) ) );
+		if ( count( $missing ) > 0 ) {
+			$this->fail( 'Failed to assert that wp_trigger_error() was called for: ' . implode( ', ', $missing ) );
+		}
+	}
+
+	/**
 	 * Populates complete URL metrics for the provided element data.
 	 *
 	 * @phpstan-param ElementDataSubset[] $elements

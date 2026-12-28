@@ -16,7 +16,7 @@
 		"./plugins/webp-uploads"
 	],
 	"config": {
-		"WP_DEBUG": false,
+		"WP_DEBUG": true,
 		"SCRIPT_DEBUG": false,
 		"FS_METHOD": "direct"
 	},

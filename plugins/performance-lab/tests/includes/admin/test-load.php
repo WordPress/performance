@@ -79,6 +79,14 @@ class Test_Admin_Load extends WP_UnitTestCase {
 	 * @covers ::perflab_render_settings_page
 	 */
 	public function test_perflab_render_settings_page(): void {
+		// Avoid a request to the WordPress.org API, since a failed request results in a warning when WP_DEBUG is enabled.
+		add_filter(
+			'plugins_api',
+			static function () {
+				return (object) array( 'plugins' => array() );
+			}
+		);
+
 		ob_start();
 		perflab_render_settings_page();
 		$output = ob_get_clean();
