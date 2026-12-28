@@ -121,8 +121,19 @@ function webp_uploads_wrap_image_in_picture( string $image, string $context, int
 		$original_file_mime_type = $upload_mime_type;
 	}
 
-	// If original image type fallback is not available, don't wrap in picture element.
-	if ( ! in_array( $original_file_mime_type, $sub_size_mime_types, true ) ) {
+	// When a modern format was uploaded originally, use its generated legacy fallback (JPEG/PNG) if available.
+	$fallback_mime_type = $original_file_mime_type;
+	if ( in_array( $fallback_mime_type, array( 'image/avif', 'image/webp' ), true ) ) {
+		foreach ( array( 'image/jpeg', 'image/png' ) as $legacy_mime_type ) {
+			if ( in_array( $legacy_mime_type, $sub_size_mime_types, true ) ) {
+				$fallback_mime_type = $legacy_mime_type;
+				break;
+			}
+		}
+	}
+
+	// If fallback image type is not available, don't wrap in picture element.
+	if ( ! in_array( $fallback_mime_type, $sub_size_mime_types, true ) ) {
 		return $image;
 	}
 
@@ -156,8 +167,8 @@ function webp_uploads_wrap_image_in_picture( string $image, string $context, int
 		return $image;
 	}
 
-	// If the original mime types is the only one available, no picture element is needed.
-	if ( 1 === count( $mime_types ) && current( $mime_types ) === $original_file_mime_type ) {
+	// If the fallback mime type is the only one available, no picture element is needed.
+	if ( 1 === count( $mime_types ) && current( $mime_types ) === $fallback_mime_type ) {
 		return $image;
 	}
 
@@ -229,13 +240,13 @@ function webp_uploads_wrap_image_in_picture( string $image, string $context, int
 		 * element. When the image itself is already in a modern format, as is the case when the browser generated
 		 * the sub-sizes (see webp_uploads_is_client_side_media_processing()), point it at the original format instead.
 		 */
-		$is_fallback = static function ( string $url ) use ( $original_file_mime_type ): bool {
-			return wp_check_filetype( (string) strtok( $url, ' ' ) )['type'] === $original_file_mime_type;
+		$is_fallback = static function ( string $url ) use ( $fallback_mime_type ): bool {
+			return wp_check_filetype( (string) strtok( $url, ' ' ) )['type'] === $fallback_mime_type;
 		};
 
 		$img_src = $marker->get_attribute( 'src' );
 		if ( is_string( $img_src ) && ! $is_fallback( $img_src ) ) {
-			$fallback_src = webp_uploads_get_mime_type_image( $attachment_id, $img_src, $original_file_mime_type );
+			$fallback_src = webp_uploads_get_mime_type_image( $attachment_id, $img_src, $fallback_mime_type );
 			if ( is_string( $fallback_src ) ) {
 				$marker->set_attribute( 'src', $fallback_src );
 			}
@@ -244,7 +255,7 @@ function webp_uploads_wrap_image_in_picture( string $image, string $context, int
 		// The image itself may be in the original format while some of its sub-sizes are not.
 		$candidates = is_string( $srcset ) ? explode( ', ', $srcset ) : array();
 		if ( null !== $sizes && count( array_filter( $candidates, $is_fallback ) ) < count( $candidates ) ) {
-			$fallback_srcset = $get_srcset_for_mime_type( $original_file_mime_type );
+			$fallback_srcset = $get_srcset_for_mime_type( $fallback_mime_type );
 			if ( is_string( $fallback_srcset ) ) {
 				$marker->set_attribute( 'srcset', $fallback_srcset );
 			}

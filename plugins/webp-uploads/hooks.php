@@ -145,7 +145,11 @@ function webp_uploads_create_sources_property( array $metadata, int $attachment_
 			continue;
 		}
 
-		if ( webp_uploads_should_discard_additional_image_file( $metadata, $image ) ) {
+		$is_fallback_for_modern_upload = webp_uploads_is_fallback_enabled()
+			&& in_array( $upload_mime_type, array( 'image/webp', 'image/avif' ), true )
+			&& in_array( $targeted_mime, array( 'image/jpeg', 'image/png' ), true );
+
+		if ( ! $is_fallback_for_modern_upload && webp_uploads_should_discard_additional_image_file( $metadata, $image ) ) {
 			wp_delete_file_from_directory( $destination, $original_directory );
 			continue;
 		}
@@ -265,6 +269,10 @@ function webp_uploads_create_sources_property( array $metadata, int $attachment_
 				continue;
 			}
 
+			$is_fallback_for_modern_upload = webp_uploads_is_fallback_enabled()
+				&& in_array( $upload_mime_type, array( 'image/webp', 'image/avif' ), true )
+				&& in_array( $mime, array( 'image/jpeg', 'image/png' ), true );
+
 			/*
 			 * When the browser generated the sub-size in the modern format, the source being generated here is the
 			 * fallback in the format of the upload. Keep it, and as in the server side flow, discard the modern
@@ -281,7 +289,7 @@ function webp_uploads_create_sources_property( array $metadata, int $attachment_
 						$properties['filesize'] = $source['filesize'];
 					}
 				}
-			} elseif ( webp_uploads_should_discard_additional_image_file( $properties, $source ) ) {
+			} elseif ( ! $is_fallback_for_modern_upload && webp_uploads_should_discard_additional_image_file( $properties, $source ) ) {
 				$destination = path_join( $original_directory, $source['file'] );
 				wp_delete_file_from_directory( $destination, $original_directory );
 				continue;
@@ -1061,8 +1069,70 @@ function webp_uploads_init(): void {
 	// Filter blocks that may contain background images.
 	add_filter( 'render_block_core/cover', 'webp_uploads_filter_block_background_images', 10, 2 );
 	add_filter( 'render_block_core/group', 'webp_uploads_filter_block_background_images', 10, 2 );
+
+	// Serve fallback JPEG/PNG URLs in `wp_head` (e.g. Open Graph meta tags) when a modern format was uploaded originally.
+	add_filter( 'wp_get_attachment_image_src', 'webp_uploads_filter_wp_head_attachment_image_src', 10, 4 );
+	add_filter( 'wp_get_attachment_url', 'webp_uploads_filter_wp_head_attachment_url', 10, 2 );
 }
 add_action( 'init', 'webp_uploads_init' );
+
+/**
+ * Filters `wp_get_attachment_image_src` during `wp_head` to return a JPEG/PNG fallback URL
+ * when the attachment is a modern format (WebP/AVIF) and a fallback source exists.
+ *
+ * @since n.e.x.t
+ *
+ * @param array{0: string, 1: int, 2: int, 3: bool}|false|mixed $image         Array of image data, or boolean false if no image is available.
+ * @param int|numeric-string                                    $attachment_id Image attachment ID.
+ * @param string|array{int, int}                                $size          Requested image size.
+ * @param bool|mixed                                            $icon          Whether the image should be treated as an icon.
+ * @return array{0: string, 1: int, 2: int, 3: bool}|false|mixed Filtered image data.
+ */
+function webp_uploads_filter_wp_head_attachment_image_src( $image, $attachment_id, $size, $icon ) {
+	if ( ! doing_action( 'wp_head' ) || ! is_array( $image ) || ! isset( $image[0] ) || ! is_string( $image[0] ) || (bool) $icon ) {
+		return $image;
+	}
+
+	$attachment_id = (int) $attachment_id;
+	if ( $attachment_id <= 0 ) {
+		return $image;
+	}
+
+	$fallback_url = webp_uploads_get_fallback_mime_type_image( $attachment_id, $image[0] );
+	if ( is_string( $fallback_url ) ) {
+		$image[0] = $fallback_url;
+	}
+
+	return $image;
+}
+
+/**
+ * Filters `wp_get_attachment_url` during `wp_head` to return a JPEG/PNG fallback URL
+ * when the attachment is a modern format (WebP/AVIF) and a fallback source exists.
+ *
+ * @since n.e.x.t
+ *
+ * @param string|mixed       $url           URL for the given attachment.
+ * @param int|numeric-string $attachment_id Attachment post ID.
+ * @return string|mixed Filtered attachment URL.
+ */
+function webp_uploads_filter_wp_head_attachment_url( $url, $attachment_id ) {
+	if ( ! doing_action( 'wp_head' ) || ! is_string( $url ) || '' === $url ) {
+		return $url;
+	}
+
+	$attachment_id = (int) $attachment_id;
+	if ( $attachment_id <= 0 ) {
+		return $url;
+	}
+
+	$fallback_url = webp_uploads_get_fallback_mime_type_image( $attachment_id, $url );
+	if ( is_string( $fallback_url ) ) {
+		return $fallback_url;
+	}
+
+	return $url;
+}
 
 /**
  * Automatically opt into extra image sizes when generating fallback images.
