@@ -20,6 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since 2.0.0
  * @since n.e.x.t The fallback image is pointed at the original format when the image is in a modern format.
+ * @since n.e.x.t The classic WooCommerce variable-product gallery's main image is left unwrapped.
  *
  * @param string $image         The image tag.
  * @param string $context       The context for the image tag.
@@ -57,7 +58,21 @@ function webp_uploads_wrap_image_in_picture( string $image, string $context, int
 		if ( 'PICTURE' === $processor->get_tag() ) {
 			return $image;
 		}
-		if ( 'IMG' === $processor->get_tag() && null !== $processor->get_attribute( 'data-wp-picture-wrapped' ) ) {
+		if ( 'IMG' !== $processor->get_tag() ) {
+			continue;
+		}
+		if ( null !== $processor->get_attribute( 'data-wp-picture-wrapped' ) ) {
+			return $image;
+		}
+
+		// WooCommerce updates this img in place, so a picture source would keep displaying the previous image.
+		$product = $GLOBALS['product'] ?? null;
+		if (
+			true === $processor->has_class( 'wp-post-image' ) &&
+			null !== $processor->get_attribute( 'data-large_image' ) &&
+			is_object( $product ) &&
+			is_a( $product, 'WC_Product_Variable' )
+		) {
 			return $image;
 		}
 	}
