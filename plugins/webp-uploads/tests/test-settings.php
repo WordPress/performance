@@ -168,7 +168,7 @@ class Test_WebP_Uploads_Settings extends TestCase {
 		unset( $wp_settings_fields['media']['perflab_modern_image_format_settings'] );
 		webp_uploads_add_media_settings_fields();
 		$this->assertSame(
-			array( 'perflab_modern_image_format', 'perflab_generate_webp_and_jpeg', 'perflab_generate_all_fallback_sizes', 'webp_uploads_use_picture_element' ),
+			array( 'perflab_modern_image_format', 'webp_uploads_image_quality', 'perflab_generate_webp_and_jpeg', 'perflab_generate_all_fallback_sizes', 'webp_uploads_use_picture_element' ),
 			array_keys( $wp_settings_fields['media']['perflab_modern_image_format_settings'] )
 		);
 	}
