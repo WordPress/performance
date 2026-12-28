@@ -536,6 +536,30 @@ function webp_uploads_should_generate_all_fallback_sizes(): bool {
 }
 
 /**
+ * Checks whether the full-size image should be converted to the modern output format.
+ *
+ * @since n.e.x.t
+ *
+ * @param int $attachment_id The attachment ID.
+ * @return bool True if the full-size image should be converted, false to preserve its original format.
+ */
+function webp_uploads_should_convert_full_size_image( int $attachment_id ): bool {
+	/**
+	 * Filters whether the full-size image should be converted to the modern image format.
+	 *
+	 * Returning false keeps the full-size image (including `-scaled` and `-rotated` variants) in its
+	 * original uploaded format while still converting intermediate sub-sizes to the modern format,
+	 * even when fallback image output is disabled.
+	 *
+	 * @since n.e.x.t
+	 *
+	 * @param bool $convert       Whether to convert the full-size image. Default true.
+	 * @param int  $attachment_id The attachment ID.
+	 */
+	return (bool) apply_filters( 'webp_uploads_convert_full_size_image', true, $attachment_id );
+}
+
+/**
  * Retrieves the image URL for a specified MIME type from the attachment metadata.
  *
  * This function attempts to locate an alternate image source URL in the

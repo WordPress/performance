@@ -125,78 +125,85 @@ function webp_uploads_create_sources_property( array $metadata, int $attachment_
 	$ext                = pathinfo( $file, PATHINFO_EXTENSION );
 	$allowed_mimes      = array_flip( wp_get_mime_types() );
 
-	// Create the sources for the full sized image.
-	foreach ( $target_mime_types as $targeted_mime ) {
-		// If this property exists no need to create the image again.
-		if ( isset( $metadata['sources'][ $targeted_mime ]['file'] ) ) {
-			continue;
-		}
-
-		// The targeted mime is not allowed in the current installation.
-		if ( ! isset( $allowed_mimes[ $targeted_mime ] ) ) {
-			continue;
-		}
-
-		$extension   = explode( '|', $allowed_mimes[ $targeted_mime ] );
-		$destination = trailingslashit( $original_directory ) . "{$filename}-{$ext}.{$extension[0]}";
-		$image       = webp_uploads_generate_additional_image_source( $attachment_id, 'full', $original_size_data, $targeted_mime, $destination );
-
-		if ( is_wp_error( $image ) ) {
-			continue;
-		}
-
-		if ( webp_uploads_should_discard_additional_image_file( $metadata, $image ) ) {
-			wp_delete_file_from_directory( $destination, $original_directory );
-			continue;
-		}
-
-		$metadata['sources'][ $targeted_mime ] = $image;
-		wp_update_attachment_metadata( $attachment_id, $metadata );
+	// Ensure the output format filter is restored if it was paused for a full-size threshold/rotation save.
+	if ( false === has_filter( 'image_editor_output_format', 'webp_uploads_filter_image_editor_output_format' ) ) {
+		add_filter( 'image_editor_output_format', 'webp_uploads_filter_image_editor_output_format', 10, 3 );
 	}
 
-	// If the original MIME type should not be generated/used, override the main image
-	// with the first MIME type image that actually should be generated. In that case,
-	// the original should be backed up.
-	if (
-		! in_array( $mime_type, $valid_mime_transforms[ $mime_type ], true ) &&
-		isset( $valid_mime_transforms[ $mime_type ][0] ) &&
-		isset( $allowed_mimes[ $mime_type ] ) &&
-		array_key_exists( 'file', $metadata ) &&
-		is_string( $metadata['file'] )
-	) {
-		$valid_mime_type = $valid_mime_transforms[ $mime_type ][0];
-
-		// Only do the replacement if the attachment file is still set to the original MIME type one,
-		// and if there is a possible replacement source.
-		$file_data = wp_check_filetype( $metadata['file'], array( $allowed_mimes[ $mime_type ] => $mime_type ) );
-		if ( $file_data['type'] === $mime_type && isset( $metadata['sources'][ $valid_mime_type ] ) ) {
-			$saved_data = array(
-				'path'   => trailingslashit( $original_directory ) . $metadata['sources'][ $valid_mime_type ]['file'],
-				'width'  => $metadata['width'],
-				'height' => $metadata['height'],
-			);
-
-			$original_image = wp_get_original_image_path( $attachment_id );
-
-			// If WordPress already modified the original itself, keep the original and discard WordPress's generated version.
-			if ( isset( $metadata['original_image'] ) && is_string( $metadata['original_image'] ) && '' !== $metadata['original_image'] ) {
-				$uploadpath    = wp_get_upload_dir();
-				$attached_file = get_attached_file( $attachment_id );
-				if ( false !== $attached_file ) {
-					wp_delete_file_from_directory( $attached_file, $uploadpath['basedir'] );
-				}
+	if ( webp_uploads_should_convert_full_size_image( $attachment_id ) ) {
+		// Create the sources for the full sized image.
+		foreach ( $target_mime_types as $targeted_mime ) {
+			// If this property exists no need to create the image again.
+			if ( isset( $metadata['sources'][ $targeted_mime ]['file'] ) ) {
+				continue;
 			}
 
-			// Replace the attached file with the custom MIME type version.
-			if ( false !== $original_image ) {
-				// @phpstan-ignore no.private.function
-				$metadata = _wp_image_meta_replace_original( $saved_data, $original_image, $metadata, $attachment_id );
+			// The targeted mime is not allowed in the current installation.
+			if ( ! isset( $allowed_mimes[ $targeted_mime ] ) ) {
+				continue;
 			}
 
-			// Unset sources entry for the original MIME type, then save (to avoid inconsistent data
-			// in case of an error after this logic).
-			unset( $metadata['sources'][ $mime_type ] );
+			$extension   = explode( '|', $allowed_mimes[ $targeted_mime ] );
+			$destination = trailingslashit( $original_directory ) . "{$filename}-{$ext}.{$extension[0]}";
+			$image       = webp_uploads_generate_additional_image_source( $attachment_id, 'full', $original_size_data, $targeted_mime, $destination );
+
+			if ( is_wp_error( $image ) ) {
+				continue;
+			}
+
+			if ( webp_uploads_should_discard_additional_image_file( $metadata, $image ) ) {
+				wp_delete_file_from_directory( $destination, $original_directory );
+				continue;
+			}
+
+			$metadata['sources'][ $targeted_mime ] = $image;
 			wp_update_attachment_metadata( $attachment_id, $metadata );
+		}
+
+		// If the original MIME type should not be generated/used, override the main image
+		// with the first MIME type image that actually should be generated. In that case,
+		// the original should be backed up.
+		if (
+			! in_array( $mime_type, $valid_mime_transforms[ $mime_type ], true ) &&
+			isset( $valid_mime_transforms[ $mime_type ][0] ) &&
+			isset( $allowed_mimes[ $mime_type ] ) &&
+			array_key_exists( 'file', $metadata ) &&
+			is_string( $metadata['file'] )
+		) {
+			$valid_mime_type = $valid_mime_transforms[ $mime_type ][0];
+
+			// Only do the replacement if the attachment file is still set to the original MIME type one,
+			// and if there is a possible replacement source.
+			$file_data = wp_check_filetype( $metadata['file'], array( $allowed_mimes[ $mime_type ] => $mime_type ) );
+			if ( $file_data['type'] === $mime_type && isset( $metadata['sources'][ $valid_mime_type ] ) ) {
+				$saved_data = array(
+					'path'   => trailingslashit( $original_directory ) . $metadata['sources'][ $valid_mime_type ]['file'],
+					'width'  => $metadata['width'],
+					'height' => $metadata['height'],
+				);
+
+				$original_image = wp_get_original_image_path( $attachment_id );
+
+				// If WordPress already modified the original itself, keep the original and discard WordPress's generated version.
+				if ( isset( $metadata['original_image'] ) && is_string( $metadata['original_image'] ) && '' !== $metadata['original_image'] ) {
+					$uploadpath    = wp_get_upload_dir();
+					$attached_file = get_attached_file( $attachment_id );
+					if ( false !== $attached_file ) {
+						wp_delete_file_from_directory( $attached_file, $uploadpath['basedir'] );
+					}
+				}
+
+				// Replace the attached file with the custom MIME type version.
+				if ( false !== $original_image ) {
+					// @phpstan-ignore no.private.function
+					$metadata = _wp_image_meta_replace_original( $saved_data, $original_image, $metadata, $attachment_id );
+				}
+
+				// Unset sources entry for the original MIME type, then save (to avoid inconsistent data
+				// in case of an error after this logic).
+				unset( $metadata['sources'][ $mime_type ] );
+				wp_update_attachment_metadata( $attachment_id, $metadata );
+			}
 		}
 	}
 
@@ -508,6 +515,48 @@ function webp_uploads_filter_image_editor_output_format( $output_format, ?string
 	return $output_format;
 }
 add_filter( 'image_editor_output_format', 'webp_uploads_filter_image_editor_output_format', 10, 3 );
+
+/**
+ * Temporarily pauses output format conversion before WordPress scales or EXIF-rotates the full-size image
+ * when full-size image conversion is disabled for the attachment.
+ *
+ * @since n.e.x.t
+ *
+ * @see wp_create_image_subsizes()
+ *
+ * @param int|false|mixed $threshold     The threshold value in pixels, or false to disable scaling.
+ * @param array<int, int> $imagesize     Indexed array of the image width and height in pixels.
+ * @param string          $file          Full path to the uploaded image file.
+ * @param int             $attachment_id Attachment post ID.
+ * @return int|false|mixed The unchanged threshold value.
+ */
+function webp_uploads_maybe_pause_full_size_output_format( $threshold, array $imagesize, string $file, int $attachment_id ) {
+	if ( ! webp_uploads_should_convert_full_size_image( $attachment_id ) ) {
+		remove_filter( 'image_editor_output_format', 'webp_uploads_filter_image_editor_output_format', 10 );
+	}
+
+	return $threshold;
+}
+add_filter( 'big_image_size_threshold', 'webp_uploads_maybe_pause_full_size_output_format', PHP_INT_MAX, 4 );
+
+/**
+ * Restores output format conversion before WordPress generates intermediate image sub-sizes.
+ *
+ * @since n.e.x.t
+ *
+ * @see wp_create_image_subsizes()
+ *
+ * @param array<string, mixed>|mixed $new_sizes Associative array of image sizes to be created.
+ * @return array<string, mixed>|mixed The unchanged image sizes array.
+ */
+function webp_uploads_restore_output_format_for_subsizes( $new_sizes ) {
+	if ( false === has_filter( 'image_editor_output_format', 'webp_uploads_filter_image_editor_output_format' ) ) {
+		add_filter( 'image_editor_output_format', 'webp_uploads_filter_image_editor_output_format', 10, 3 );
+	}
+
+	return $new_sizes;
+}
+add_filter( 'intermediate_image_sizes_advanced', 'webp_uploads_restore_output_format_for_subsizes', 0 );
 
 /**
  * Hook fired when an attachment is deleted, this hook is in charge of removing any
