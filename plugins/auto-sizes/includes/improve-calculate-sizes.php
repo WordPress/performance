@@ -79,10 +79,12 @@ function auto_sizes_prime_attachment_caches( $content ): string {
  * `the_content`, so {@see auto_sizes_prime_attachment_caches()} never sees them, and each
  * image block would load its attachment with separate queries while it renders. This
  * collects the attachment IDs of the image and cover blocks in a whole block tree when
- * the tree's root block is about to render, and loads them with a single query.
+ * the tree's root block is about to render, and loads them in one batch.
  *
  * A root is a block without a parent block, or a block whose parent is a synced pattern
- * (`core/block`), which renders the pattern's blocks as its own inner blocks.
+ * (`core/block`), which renders the pattern's blocks as its own inner blocks. For a
+ * synced pattern the IDs of the whole pattern are collected, so images that sit next to
+ * each other at the top level of the pattern are loaded together too.
  *
  * @since n.e.x.t
  *
@@ -98,6 +100,12 @@ function auto_sizes_prime_block_tree_attachment_caches( array $parsed_block, arr
 
 	$attachment_ids = array();
 	$blocks         = array( $parsed_block );
+
+	// Include the whole synced pattern. Attachments that are already cached are not loaded again.
+	if ( null !== $parent_block ) {
+		array_push( $blocks, ...$parent_block->parsed_block['innerBlocks'] );
+	}
+
 	while ( array() !== $blocks ) {
 		$block = array_pop( $blocks );
 
@@ -117,7 +125,7 @@ function auto_sizes_prime_block_tree_attachment_caches( array $parsed_block, arr
 	$attachment_ids = array_unique( $attachment_ids );
 
 	if ( count( $attachment_ids ) > 1 ) {
-		// Warm the object cache for all the images in the tree with a single query.
+		// Warm the object cache for all the images in one batch.
 		_prime_post_caches( $attachment_ids, false, true );
 	}
 

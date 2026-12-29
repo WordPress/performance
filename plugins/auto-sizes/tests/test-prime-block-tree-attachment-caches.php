@@ -120,6 +120,70 @@ class Tests_Prime_Block_Tree_Attachment_Caches extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that images at the top level of synced patterns are primed before they render.
+	 *
+	 * The two patterns render one after the other, so each one has to be primed on its own.
+	 *
+	 * @covers ::auto_sizes_prime_block_tree_attachment_caches
+	 */
+	public function test_flat_images_in_consecutive_synced_patterns_are_primed_before_they_render(): void {
+		$image_ids   = self::$image_ids;
+		$image_ids[] = self::factory()->attachment->create_upload_object( TESTS_PLUGIN_DIR . '/tests/data/images/leaves.jpg' );
+
+		$content = '';
+		foreach ( array_chunk( $image_ids, 2 ) as $pattern_image_ids ) {
+			$pattern_id = self::factory()->post->create(
+				array(
+					'post_type'    => 'wp_block',
+					'post_status'  => 'publish',
+					'post_content' => implode( "\n\n", array_map( array( $this, 'get_image_block' ), $pattern_image_ids ) ),
+				)
+			);
+			$this->assertIsInt( $pattern_id );
+			$content .= '<!-- wp:block {"ref":' . $pattern_id . '} /-->';
+		}
+
+		foreach ( $image_ids as $image_id ) {
+			clean_post_cache( $image_id );
+		}
+		do_blocks( $content );
+
+		$this->assertAllPrimed( $image_ids );
+	}
+
+	/**
+	 * Test that flat images in a synced pattern are primed when the pattern's first block is short-circuited.
+	 *
+	 * WordPress does not apply `render_block_data` to a block that `pre_render_block` short-circuits.
+	 *
+	 * @covers ::auto_sizes_prime_block_tree_attachment_caches
+	 */
+	public function test_flat_images_in_a_synced_pattern_are_primed_when_its_first_block_is_short_circuited(): void {
+		$pattern_id = self::factory()->post->create(
+			array(
+				'post_type'    => 'wp_block',
+				'post_status'  => 'publish',
+				'post_content' => '<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph -->' . $this->get_image_block( self::$image_ids[0] ) . $this->get_image_block( self::$image_ids[1] ),
+			)
+		);
+		$this->assertIsInt( $pattern_id );
+
+		add_filter(
+			'pre_render_block',
+			static function ( $pre_render, array $parsed_block ) {
+				return 'core/paragraph' === $parsed_block['blockName'] ? '' : $pre_render;
+			},
+			10,
+			2
+		);
+
+		$this->clean_attachment_caches();
+		do_blocks( '<!-- wp:block {"ref":' . $pattern_id . '} /-->' );
+
+		$this->assertAllPrimed( array( self::$image_ids[0], self::$image_ids[1] ) );
+	}
+
+	/**
 	 * Test that a tree with a single image is not primed, as priming one attachment saves nothing.
 	 *
 	 * @covers ::auto_sizes_prime_block_tree_attachment_caches
