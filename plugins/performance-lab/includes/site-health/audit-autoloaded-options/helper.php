@@ -283,9 +283,5 @@ function perflab_aao_get_disabled_autoloaded_options_table(): string {
  * @return string[] List of autoload values.
  */
 function perflab_aao_get_autoload_values_to_autoload(): array {
-	if ( function_exists( 'wp_autoload_values_to_autoload' ) ) {
-		return wp_autoload_values_to_autoload();
-	}
-
-	return array( 'yes' );
+	return wp_autoload_values_to_autoload();
 }

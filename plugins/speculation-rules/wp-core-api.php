@@ -57,6 +57,19 @@ function plsr_filter_speculation_rules_exclude_paths( $href_exclude_paths, strin
 		$href_exclude_paths = (bool) $href_exclude_paths ? (array) $href_exclude_paths : array();
 	}
 
-	/** This filter is documented in plugin-api.php */
+	/**
+	 * Filters the paths for which speculative prerendering should be disabled.
+	 *
+	 * All paths should start in a forward slash, relative to the root document. The `*` can be used as a wildcard.
+	 *
+	 * If the WordPress site is in a subdirectory, the exclude paths will automatically be prefixed as necessary.
+	 *
+	 * @since 1.0.0
+	 * @since 1.1.0 The $mode parameter was added.
+	 *
+	 * @param string[] $href_exclude_paths Additional paths to disable speculative prerendering for. The base exclude paths,
+	 *                                     such as for wp-admin, cannot be removed.
+	 * @param string   $mode               Mode used to apply speculative prerendering. Either 'prefetch' or 'prerender'.
+	 */
 	return (array) apply_filters( 'plsr_speculation_rules_href_exclude_paths', $href_exclude_paths, $mode );
 }

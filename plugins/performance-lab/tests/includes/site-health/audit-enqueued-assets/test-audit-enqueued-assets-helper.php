@@ -812,7 +812,7 @@ class Test_Audit_Enqueued_Assets_Helper extends WP_Ajax_UnitTestCase {
 				if ( home_url( '/' ) === remove_query_arg( 'cache_bust', $url ) ) {
 					$r = array(
 						'response' => array(
-							'status'  => 200,
+							'code'    => 200,
 							'message' => 'OK',
 						),
 						'body'     => '<html lang="en"></html>',
@@ -823,7 +823,7 @@ class Test_Audit_Enqueued_Assets_Helper extends WP_Ajax_UnitTestCase {
 				} else {
 					$r = array(
 						'response' => array(
-							'status'  => 503,
+							'code'    => 503,
 							'message' => "Oh no you didn't",
 						),
 						'body'     => 'NO WAY',
