@@ -938,6 +938,22 @@ class Test_OD_REST_URL_Metrics_Store_Endpoint extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that a gzip request without a body is rejected.
+	 *
+	 * @covers ::od_decompress_rest_request_body
+	 */
+	public function test_od_decompress_rest_request_body_without_body(): void {
+		$request = new WP_REST_Request( 'POST', $this->get_route() );
+		$request->set_header( 'Content-Encoding', 'gzip' );
+
+		$result = od_decompress_rest_request_body( null, rest_get_server(), $request );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'rest_invalid_payload', $result->get_error_code() );
+		$this->assertSame( 400, $result->get_error_data()['status'] );
+	}
+
+	/**
 	 * Test that the `od_maximum_url_metric_size` filter can be used to modify the maximum size of URL Metrics.
 	 *
 	 * @dataProvider data_provider_maximum_url_metrics_size_filter

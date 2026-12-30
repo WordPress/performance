@@ -92,7 +92,7 @@ class Perflab_Server_Timing {
 				'access_cap'       => null,
 			)
 		);
-		if ( ! $args['measure_callback'] || ! is_callable( $args['measure_callback'] ) ) {
+		if ( ! is_callable( $args['measure_callback'] ) ) {
 			_doing_it_wrong(
 				__METHOD__,
 				/* translators: %s: PHP parameter name */
@@ -101,7 +101,7 @@ class Perflab_Server_Timing {
 			);
 			return;
 		}
-		if ( ! $args['access_cap'] || ! is_string( $args['access_cap'] ) ) {
+		if ( ! is_string( $args['access_cap'] ) || '' === $args['access_cap'] ) {
 			_doing_it_wrong(
 				__METHOD__,
 				/* translators: %s: PHP parameter name */
@@ -110,12 +110,6 @@ class Perflab_Server_Timing {
 			);
 			return;
 		}
-		/**
-		 * Validated args.
-		 *
-		 * @var MetricArguments $args
-		 */
-
 		$this->registered_metrics[ $metric_slug ]      = new Perflab_Server_Timing_Metric( $metric_slug );
 		$this->registered_metrics_data[ $metric_slug ] = $args;
 
