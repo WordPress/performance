@@ -61,18 +61,11 @@ function plsr_is_speculative_loading_enabled(): bool {
 	return true;
 }
 
-// Conditionally use either the WordPress Core API, or load the plugin's API implementation otherwise.
-if ( function_exists( 'wp_get_speculation_rules_configuration' ) ) {
-	require_once __DIR__ . '/wp-core-api.php';
+// Use the WordPress Core API for Speculative Loading, which is available since WordPress 6.8.
+require_once __DIR__ . '/wp-core-api.php';
 
-	add_filter( 'wp_speculation_rules_configuration', 'plsr_filter_speculation_rules_configuration' );
-	add_filter( 'wp_speculation_rules_href_exclude_paths', 'plsr_filter_speculation_rules_exclude_paths', 10, 2 );
-} else {
-	require_once __DIR__ . '/class-plsr-url-pattern-prefixer.php';
-	require_once __DIR__ . '/plugin-api.php';
-
-	add_action( 'wp_footer', 'plsr_print_speculation_rules' );
-}
+add_filter( 'wp_speculation_rules_configuration', 'plsr_filter_speculation_rules_configuration' );
+add_filter( 'wp_speculation_rules_href_exclude_paths', 'plsr_filter_speculation_rules_exclude_paths', 10, 2 );
 
 /**
  * Displays the HTML generator meta tag for the Speculative Loading plugin.

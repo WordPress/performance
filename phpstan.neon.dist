@@ -82,10 +82,7 @@ parameters:
 			identifier: no.private.function
 			message: '/function perflab_.*/'
 			path: plugins/performance-lab/*
-		# Ignore require/include errors in test bootstraps that load files via the TESTS_PLUGIN_DIR sentinel, which is set to the plugin-under-test dir at runtime and cannot be modeled during analysis. See tools/phpstan/constants.php.
-		-
-			identifier: requireOnce.fileNotFound
-			message: '#/tests-plugin-dir/#'
+		# Ignore require errors in tests that load files via the TESTS_PLUGIN_DIR sentinel, which is set to the plugin-under-test dir at runtime and cannot be modeled during analysis. See tools/phpstan/constants.php.
 		-
 			identifier: require.fileNotFound
 			message: '#/tests-plugin-dir/#'
@@ -123,9 +120,6 @@ parameters:
 			path: */tests/*
 		-
 			identifier: method.nonObject
-			path: */tests/*
-		-
-			identifier: cast.string
 			path: */tests/*
 		-
 			identifier: staticMethod.dynamicCall
