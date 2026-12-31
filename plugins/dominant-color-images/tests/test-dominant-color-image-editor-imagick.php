@@ -118,6 +118,40 @@ class Test_Dominant_Color_Image_Editor_Imagick extends TestCase {
 	/**
 	 * @covers ::has_transparency
 	 */
+	public function test_has_no_transparency_with_opaque_alpha_channel(): void {
+		$imagick = new Imagick();
+		$imagick->newImage( 1, 1, new ImagickPixel( 'red' ) );
+		$imagick->setImageAlphaChannel( Imagick::ALPHACHANNEL_OPAQUE );
+		$this->assertTrue( (bool) $imagick->getImageAlphaChannel() );
+
+		$editor     = new Dominant_Color_Image_Editor_Imagick( null );
+		$reflection = new ReflectionClass( $editor );
+		$property   = $reflection->getProperty( 'image' );
+		$property->setAccessible( true );
+		$property->setValue( $editor, $imagick );
+
+		$this->assertFalse( $editor->has_transparency() );
+	}
+
+	/**
+	 * @covers ::has_transparency
+	 */
+	public function test_has_transparency_with_fully_transparent_image(): void {
+		$imagick = new Imagick();
+		$imagick->newImage( 1, 1, new ImagickPixel( 'transparent' ) );
+
+		$editor     = new Dominant_Color_Image_Editor_Imagick( null );
+		$reflection = new ReflectionClass( $editor );
+		$property   = $reflection->getProperty( 'image' );
+		$property->setAccessible( true );
+		$property->setValue( $editor, $imagick );
+
+		$this->assertTrue( $editor->has_transparency() );
+	}
+
+	/**
+	 * @covers ::has_transparency
+	 */
 	public function test_has_transparency_exception(): void {
 		// Creating mock that will throw an exception.
 		$mock = $this->getMockBuilder( Dominant_Color_Image_Editor_Imagick::class )

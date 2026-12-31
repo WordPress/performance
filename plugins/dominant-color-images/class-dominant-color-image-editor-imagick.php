@@ -87,7 +87,8 @@ class Dominant_Color_Image_Editor_Imagick extends WP_Image_Editor_Imagick {
 				for ( $y = 0; $y < $h; $y++ ) {
 					$pixel = $this->image->getImagePixelColor( $x, $y );
 					$color = $pixel->getColor( 2 );
-					if ( $color['a'] > 0 ) {
+					// Unlike in GD, a higher alpha value means more opaque: 0 is fully transparent and 255 is fully opaque.
+					if ( $color['a'] < 255 ) {
 						return true;
 					}
 				}
