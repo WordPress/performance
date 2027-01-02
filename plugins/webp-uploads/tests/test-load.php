@@ -1006,6 +1006,25 @@ class Test_WebP_Uploads_Load extends TestCase {
 	}
 
 	/**
+	 * Test that the saved quality applies to WebP and AVIF, but not JPEG.
+	 *
+	 * @covers ::webp_uploads_modify_webp_quality
+	 * @covers ::webp_uploads_get_image_quality
+	 * @covers ::webp_uploads_sanitize_image_quality
+	 */
+	public function test_it_should_use_saved_quality_for_modern_formats(): void {
+		update_option( 'webp_uploads_image_quality', 95 );
+
+		$this->assertSame( 95, webp_uploads_modify_webp_quality( 86, 'image/webp' ) );
+		$this->assertSame( 95, webp_uploads_modify_webp_quality( 82, 'image/avif' ) );
+		$this->assertSame( 80, webp_uploads_modify_webp_quality( 80, 'image/jpeg' ) );
+
+		$this->assertSame( 100, webp_uploads_sanitize_image_quality( '150' ) );
+		$this->assertSame( 1, webp_uploads_sanitize_image_quality( 0 ) );
+		$this->assertSame( 82, webp_uploads_sanitize_image_quality( '' ) );
+	}
+
+	/**
 	 * Test webp_uploads_modify_webp_quality function for image quality.
 	 *
 	 * @covers ::webp_uploads_modify_webp_quality

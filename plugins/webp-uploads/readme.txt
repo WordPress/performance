@@ -63,6 +63,10 @@ There are two primary reasons that a WebP image may not be generated:
 
 By default, the Modern Image Formats plugin will only generate WebP versions of the images that you upload. If you wish to have both WebP **and** JPEG versions generated, you can navigate to **Settings > Media** and enable the **Generate JPEG files in addition to WebP** option.
 
+= How can I change the compression quality of WebP and AVIF images? =
+
+Go to **Settings > Media** and set **WebP and AVIF quality** to a value from 1 to 100. The default is 82. Higher values keep more detail and produce larger files. The new quality applies to images generated after the change.
+
 == Changelog ==
 
 = 2.7.1 =
