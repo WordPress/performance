@@ -66,6 +66,7 @@ require_once __DIR__ . '/wp-core-api.php';
 
 add_filter( 'wp_speculation_rules_configuration', 'plsr_filter_speculation_rules_configuration' );
 add_filter( 'wp_speculation_rules_href_exclude_paths', 'plsr_filter_speculation_rules_exclude_paths', 10, 2 );
+add_filter( 'plsr_speculation_rules_href_exclude_paths', 'plsr_exclude_woocommerce_paths' );
 
 /**
  * Displays the HTML generator meta tag for the Speculative Loading plugin.
