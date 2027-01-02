@@ -180,4 +180,25 @@ class Test_WebP_Uploads_Block_Background_Images extends TestCase {
 			$this->assertStringContainsString( $webp_url, $filtered, 'Filtered group block should reference WebP background image.' );
 		}
 	}
+
+	/**
+	 * It should not replace a WebP background image with its JPEG version.
+	 *
+	 * @covers ::webp_uploads_filter_block_background_images
+	 */
+	public function test_cover_block_webp_background_image_not_replaced_with_jpeg(): void {
+		// Keep the JPEG version even if it is larger.
+		add_filter( 'webp_uploads_discard_larger_generated_images', '__return_false' );
+
+		$attachment_id               = self::factory()->attachment->create_upload_object( TESTS_PLUGIN_DIR . '/tests/data/images/balloons.webp' );
+		$this->temp_attachment_ids[] = $attachment_id;
+		$this->assertImageHasSource( $attachment_id, 'image/jpeg' );
+
+		$original_url = wp_get_attachment_image_url( $attachment_id, 'full' );
+		$this->assertIsString( $original_url );
+
+		$generated = $this->generate_block_with_background( 'core/cover', $attachment_id, $original_url );
+
+		$this->assertSame( $generated['block_content'], webp_uploads_filter_block_background_images( $generated['block_content'], $generated['block'] ) );
+	}
 }
