@@ -174,14 +174,44 @@ function webp_uploads_wrap_image_in_picture( string $image, string $context, int
 	 * @param string $image_mime_type The mime type.
 	 * @return string|false The srcset, or false if none could be determined.
 	 */
-	$get_srcset_for_mime_type = static function ( string $image_mime_type ) use ( $attachment_id, $size_array, $image_meta, $mime_type_data ) {
+	$get_srcset_for_mime_type = static function ( string $image_mime_type ) use ( $attachment_id, $size_array, $image_meta, $mime_type_data, $original_file_mime_type ) {
 		// Filter core's wp_get_attachment_image_srcset to return the sources for the current mime type.
-		$filter = static function ( $sources ) use ( $mime_type_data, $image_mime_type ): array {
+		$filter = static function ( $sources ) use ( $mime_type_data, $image_mime_type, $original_file_mime_type ): array {
+			if ( ! is_array( $sources ) ) {
+				return array();
+			}
+
+			$candidates = $mime_type_data[ $image_mime_type ];
+			if ( $image_mime_type !== $original_file_mime_type ) {
+				// Compare only widths selected by core, which may list the full image first.
+				$widths = array();
+				foreach ( $sources as $source ) {
+					if ( 'w' === $source['descriptor'] ) {
+						$widths[] = $source['value'];
+					}
+				}
+				rsort( $widths, SORT_NUMERIC );
+
+				// Fill gaps only when the original saves bytes over the next wider modern image.
+				$next_filesize = 0;
+				foreach ( $widths as $width ) {
+					if ( isset( $candidates['w'][ $width ] ) ) {
+						$next_filesize = $candidates['w'][ $width ]['filesize'];
+						continue;
+					}
+
+					$original = $mime_type_data[ $original_file_mime_type ]['w'][ $width ] ?? null;
+					if ( null !== $original && $original['filesize'] > 0 && $original['filesize'] < $next_filesize ) {
+						$candidates['w'][ $width ] = $original;
+					}
+				}
+			}
+
 			$filtered_sources = array();
 			foreach ( $sources as $source ) {
 				// Swap the URL for the current mime type.
-				if ( isset( $mime_type_data[ $image_mime_type ][ $source['descriptor'] ][ $source['value'] ] ) ) {
-					$filename           = $mime_type_data[ $image_mime_type ][ $source['descriptor'] ][ $source['value'] ]['file'];
+				if ( isset( $candidates[ $source['descriptor'] ][ $source['value'] ] ) ) {
+					$filename           = $candidates[ $source['descriptor'] ][ $source['value'] ]['file'];
 					$filtered_sources[] = array(
 						'url'        => dirname( $source['url'] ) . '/' . $filename,
 						'descriptor' => $source['descriptor'],

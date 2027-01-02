@@ -133,7 +133,39 @@ class Test_WebP_Uploads_Picture_Element extends TestCase {
 	}
 
 	/**
-	 * Test that the image falls back to the format of the upload when only the scaled full size image is in the modern format.
+	 * Tests missing widths against the next wider AVIF, even when the full image comes first.
+	 *
+	 * @since n.e.x.t
+	 * @covers ::webp_uploads_wrap_image_in_picture
+	 */
+	public function test_picture_source_includes_only_smaller_originals_at_missing_widths(): void {
+		$metadata                          = wp_get_attachment_metadata( self::$image_id );
+		$metadata['sources']['image/avif'] = array(
+			'file'     => 'full.avif',
+			'filesize' => 50000,
+		);
+		$metadata['sizes']['large']['sources']['image/avif']                    = array(
+			'file'     => 'large.avif',
+			'filesize' => 30000,
+		);
+		$metadata['sizes']['medium']['sources']['image/jpeg']['filesize']       = 10000;
+		$metadata['sizes']['medium_large']['sources']['image/jpeg']['filesize'] = 30000;
+		wp_update_attachment_metadata( self::$image_id, $metadata );
+
+		$image = wp_get_attachment_image( self::$image_id, 'full', false, array( 'class' => 'wp-image-' . self::$image_id ) );
+		$this->opt_in_to_picture_element();
+		$markup = apply_filters( 'the_content', $image );
+		$srcset = (string) $this->get_attribute_from_first_tag( $markup, 'SOURCE', 'srcset' );
+
+		$this->assertStringContainsString( 'full.avif 1080w', $srcset );
+		$this->assertStringContainsString( 'large.avif 1024w', $srcset );
+		$this->assertStringContainsString( $metadata['sizes']['medium']['sources']['image/jpeg']['file'] . ' 300w', $srcset );
+		$this->assertStringNotContainsString( ' 768w', $srcset );
+		$this->assertStringContainsString( ' 768w', (string) $this->get_attribute_from_first_tag( $markup, 'IMG', 'srcset' ) );
+	}
+
+	/**
+	 * Test the fallback when only the scaled full size image is modern and no original saves bytes.
 	 *
 	 * This is the shape of an attachment over the big image size threshold uploaded with client side media
 	 * processing and fallback output, for which every modern sub-size was discarded for being the larger file.
@@ -148,6 +180,8 @@ class Test_WebP_Uploads_Picture_Element extends TestCase {
 		$metadata = wp_get_attachment_metadata( $attachment_id );
 		foreach ( array_keys( $metadata['sizes'] ) as $size_name ) {
 			unset( $metadata['sizes'][ $size_name ]['sources'][ self::$mime_type ] );
+			// No original sub-size saves bytes over the full modern image.
+			$metadata['sizes'][ $size_name ]['sources']['image/jpeg']['filesize'] = $metadata['sources'][ self::$mime_type ]['filesize'];
 		}
 		$metadata['original_image'] = wp_basename( $metadata['file'] );
 		$metadata['file']           = dirname( $metadata['file'] ) . '/' . $metadata['sources'][ self::$mime_type ]['file'];
@@ -160,7 +194,7 @@ class Test_WebP_Uploads_Picture_Element extends TestCase {
 		$this->opt_in_to_picture_element();
 		$markup = apply_filters( 'the_content', $image );
 
-		$this->assertStringNotContainsString( '<picture', $markup, 'A single modern image does not make for a source.' );
+		$this->assertStringNotContainsString( '<picture', $markup, 'The only modern image has no smaller fallback candidates to pair with it.' );
 		$img_srcset = (string) $this->get_attribute_from_first_tag( $markup, 'IMG', 'srcset' );
 		$this->assertStringContainsString( $metadata['original_image'], $img_srcset );
 		$this->assertStringNotContainsString( '.webp', $img_srcset, 'The image should not list a modern image without a picture element.' );
