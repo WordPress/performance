@@ -836,4 +836,37 @@ class Test_WebP_Uploads_Helper extends TestCase {
 
 		$this->assertSame( $expected_support, $result );
 	}
+
+	/**
+	 * Data provider for test_webp_uploads_get_content_image_mimes.
+	 *
+	 * @return array<string, array{ string, string, string[] }>
+	 */
+	public function data_provider_content_image_mimes(): array {
+		return array(
+			'JPEG upload, WebP output' => array( 'image/jpeg', 'webp', array( 'image/webp', 'image/jpeg' ) ),
+			'PNG upload, AVIF output'  => array( 'image/png', 'avif', array( 'image/avif', 'image/jpeg' ) ),
+			'WebP upload, WebP output' => array( 'image/webp', 'webp', array( 'image/webp' ) ),
+			'WebP upload, AVIF output' => array( 'image/webp', 'avif', array( 'image/avif' ) ),
+			'AVIF upload, AVIF output' => array( 'image/avif', 'avif', array( 'image/avif' ) ),
+			'AVIF upload, WebP output' => array( 'image/avif', 'webp', array( 'image/webp' ) ),
+		);
+	}
+
+	/**
+	 * Tests that JPEG is not used in content in place of an uploaded WebP or AVIF image.
+	 *
+	 * @dataProvider data_provider_content_image_mimes
+	 * @covers ::webp_uploads_get_content_image_mimes
+	 *
+	 * @param string   $upload_mime_type Mime type of the uploaded image.
+	 * @param string   $output_format    Selected image output format.
+	 * @param string[] $expected         Expected mime types.
+	 */
+	public function test_webp_uploads_get_content_image_mimes( string $upload_mime_type, string $output_format, array $expected ): void {
+		$this->set_image_output_type( $output_format );
+		$attachment_id = self::factory()->attachment->create( array( 'post_mime_type' => $upload_mime_type ) );
+
+		$this->assertSame( $expected, webp_uploads_get_content_image_mimes( $attachment_id, 'the_content' ) );
+	}
 }

@@ -259,13 +259,19 @@ function webp_uploads_generate_image_size( int $attachment_id, string $size, str
  * Returns mime types that should be used for an image in the specific context.
  *
  * @since 1.0.0
+ * @since n.e.x.t JPEG is no longer included by default for WebP and AVIF uploads.
  *
  * @param int    $attachment_id The attachment ID.
  * @param string $context       The current context.
  * @return string[] Mime types to use for the image.
  */
 function webp_uploads_get_content_image_mimes( int $attachment_id, string $context ): array {
-	$target_mimes = array( 'image/' . webp_uploads_get_image_output_format(), 'image/jpeg' );
+	$target_mimes = array( 'image/' . webp_uploads_get_image_output_format() );
+
+	// An uploaded WebP or AVIF image may be transparent, which JPEG does not support.
+	if ( ! in_array( get_post_mime_type( $attachment_id ), array( 'image/webp', 'image/avif' ), true ) ) {
+		$target_mimes[] = 'image/jpeg';
+	}
 
 	/**
 	 * Filters mime types that should be used to update all images in the content. The order of

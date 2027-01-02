@@ -478,21 +478,14 @@ class Test_WebP_Uploads_Load extends TestCase {
 		$attachment_id = self::factory()->attachment->create_upload_object(
 			TESTS_PLUGIN_DIR . '/tests/data/images/balloons.webp'
 		);
+		$this->assertImageHasSource( $attachment_id, 'image/jpeg' );
+		$this->assertImageHasSizeSource( $attachment_id, 'medium', 'image/jpeg' );
 
-		$tag          = wp_get_attachment_image( $attachment_id, 'medium', false, array( 'class' => "wp-image-{$attachment_id}" ) );
-		$expected_tag = $tag;
-		$metadata     = wp_get_attachment_metadata( $attachment_id );
-		foreach ( $metadata['sizes'] as $properties ) {
-			$expected_tag = str_replace( $properties['sources']['image/webp']['file'], $properties['sources']['image/jpeg']['file'], $expected_tag );
-		}
+		$tag = wp_get_attachment_image( $attachment_id, 'medium', false, array( 'class' => "wp-image-{$attachment_id}" ) );
 
-		$expected_tag = str_replace( $metadata['sources']['image/webp']['file'], $metadata['sources']['image/jpeg']['file'], $expected_tag );
-
-		$this->assertNotSame( '', $expected_tag );
-		$this->assertNotSame( $tag, $expected_tag );
-		$this->assertSame( $expected_tag, webp_uploads_img_tag_update_mime_type( $tag, 'the_content', $attachment_id ) );
+		$this->assertSame( $tag, webp_uploads_img_tag_update_mime_type( $tag, 'the_content', $attachment_id ) );
 		$this->mock_frontend_body_hooks();
-		$this->assertSame( $expected_tag, webp_uploads_filter_image_tag( $tag, 'the_content', $attachment_id ) );
+		$this->assertSame( $tag, webp_uploads_filter_image_tag( $tag, 'the_content', $attachment_id ) );
 	}
 
 	/**
@@ -901,7 +894,7 @@ class Test_WebP_Uploads_Load extends TestCase {
 	}
 
 	/**
-	 * The image with the smaller filesize should be used when webp_uploads_discard_larger_generated_images is set to true.
+	 * Only smaller JPEG versions should be kept for a WebP image, and they should not replace it in the content.
 	 *
 	 * @covers ::webp_uploads_img_tag_update_mime_type
 	 * @covers ::webp_uploads_filter_image_tag
@@ -916,24 +909,18 @@ class Test_WebP_Uploads_Load extends TestCase {
 		// Look for an image that contains all of the additional mime type images.
 		$attachment_id = self::factory()->attachment->create_upload_object( TESTS_PLUGIN_DIR . '/tests/data/images/balloons.webp' );
 		$tag           = wp_get_attachment_image( $attachment_id, 'full', false, array( 'class' => "wp-image-{$attachment_id}" ) );
-		$expected_tag  = $tag;
 		$metadata      = wp_get_attachment_metadata( $attachment_id );
 		$file          = get_attached_file( $attachment_id, true );
 		$dirname       = pathinfo( $file, PATHINFO_DIRNAME );
-		$updated_tag   = webp_uploads_img_tag_update_mime_type( $tag, 'the_content', $attachment_id );
 
 		$this->assertFileExists( path_join( $dirname, $metadata['sizes']['medium']['sources']['image/jpeg']['file'] ) );
 		$this->assertFileExists( path_join( $dirname, $metadata['sizes']['thumbnail']['sources']['image/jpeg']['file'] ) );
 		$this->assertImageNotHasSource( $attachment_id, 'image/jpeg' );
 		$this->assertImageHasSizeSource( $attachment_id, 'thumbnail', 'image/jpeg' );
 
-		$expected_tag = str_replace( $metadata['sizes']['medium']['sources']['image/webp']['file'], $metadata['sizes']['medium']['sources']['image/jpeg']['file'], $expected_tag );
-		$expected_tag = str_replace( $metadata['sizes']['thumbnail']['sources']['image/webp']['file'], $metadata['sizes']['medium']['sources']['image/jpeg']['file'], $expected_tag );
-
-		$this->assertNotSame( $tag, $updated_tag );
-		$this->assertSame( $expected_tag, $updated_tag );
+		$this->assertSame( $tag, webp_uploads_img_tag_update_mime_type( $tag, 'the_content', $attachment_id ) );
 		$this->mock_frontend_body_hooks();
-		$this->assertSame( $expected_tag, webp_uploads_filter_image_tag( $tag, 'the_content', $attachment_id ) );
+		$this->assertSame( $tag, webp_uploads_filter_image_tag( $tag, 'the_content', $attachment_id ) );
 	}
 
 	/**
