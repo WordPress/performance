@@ -11,6 +11,11 @@ import baseConfig from '@wordpress/scripts/config/playwright.config.js';
 
 const config = defineConfig( {
 	...baseConfig,
+	webServer: {
+		...baseConfig.webServer,
+		// Start the tests environment rather than the development one.
+		command: 'npm run wp-env-test start',
+	},
 	projects: [
 		{
 			name: 'auto-sizes',
