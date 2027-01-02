@@ -156,7 +156,7 @@ final class Image_Prioritizer_Img_Tag_Visitor extends Image_Prioritizer_Tag_Visi
 			}
 
 			$is_lazy  = 'lazy' === $this->get_attribute_value( $processor, 'loading' );
-			$has_auto = $this->sizes_attribute_includes_valid_auto( $sizes );
+			$has_auto = wp_sizes_attribute_includes_valid_auto( $sizes );
 
 			if ( $is_lazy && ! $has_auto ) {
 				$new_sizes = 'auto';
@@ -379,19 +379,5 @@ final class Image_Prioritizer_Img_Tag_Visitor extends Image_Prioritizer_Tag_Visi
 			return null;
 		}
 		return $breadcrumbs[ $length - 2 ];
-	}
-
-	/**
-	 * Checks whether the given 'sizes' attribute includes the 'auto' keyword as the first item in the list.
-	 *
-	 * Per the HTML spec, if present it must be the first entry.
-	 *
-	 * @since 0.1.4
-	 *
-	 * @param string $sizes_attr The 'sizes' attribute value.
-	 * @return bool True if the 'auto' keyword is present, false otherwise.
-	 */
-	private function sizes_attribute_includes_valid_auto( string $sizes_attr ): bool {
-		return wp_sizes_attribute_includes_valid_auto( $sizes_attr );
 	}
 }
